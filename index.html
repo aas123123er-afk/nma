@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NMA تحليل البشرة</title>
+<meta name="claude:search" content="صفحة عربية لتحديد نوع البشرة من NMA بأسئلة بسيطة، فيها خياران: بشرة الوجه مع مسام منطقة T، وبشرة الجسم. الشخص يجاوب سؤال بسؤال، وتطلع له نتيجة مختصرة بنوع البشرة والمسام والحساسية، والتفاصيل مطوية تحتها. تصميم أبيض ووردي فاتح. يشبه استبيان أو اختبار نوع البشرة.">
+<meta name="description" content="اعرف نوع بشرة وجهك وجسمك من NMA بأسئلة بسيطة خلال دقيقتين، وورِّ النتيجة لموظف خدمة العملاء عشان يساعدك تختار المنتج المناسب.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#16090f" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<!-- Sharing preview (WhatsApp, X, iMessage). After the final domain is set, make og:image absolute, e.g. https://skin.nma.com.sa/og-image.jpg -->
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ar_SA">
+<meta property="og:site_name" content="NMA">
+<meta property="og:title" content="اعرف نوع بشرتك مع NMA">
+<meta property="og:description" content="أسئلة بسيطة عن وجهك أو جسمك، وخلال دقيقتين تعرف نوع بشرتك.">
+<meta property="og:image" content="og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/noto-kufi-arabic-arabic-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts/fonts.css">
+<style>
+/* VOICE: عيادة تجميل راقية — هادية، نظيفة، بلغة بسيطة.
+   IDEA: "طبق الفحص" الوردي — الوجه والجسم عيّنات تحت عدسة ناعمة؛ النتائج لوحات مؤشرات مستقلة.
+   PICTURE: خرائط وجه وجسم، أيقونات خطية بنفس السماكة.
+   COLOUR and TYPE: أبيض + وردي فاتح، وردي غامق للأزرار، حبر برقوقي للنص؛ Noto Kufi Arabic للعناوين و IBM Plex Sans Arabic للنص.
+   LAYOUT: رئيسية ببطاقتين (الوجه/الجسم)، شاشة سؤال واحد، نتيجة مختصرة فوق والتفاصيل مطوية. Mobile-first، عمود واحد تحت 860px. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16090f);--soft:light-dark(#fdf2f5,#221019);--pink:light-dark(#f8dce4,#3a1b2a);--card:light-dark(#ffffff,#1d0d15);--ink:light-dark(#3b1830,#f8e6ec);--mute:light-dark(#7a5566,#c7a4b1);--line:light-dark(#f2d6de,#43243a);--rose:light-dark(#ab3560,#f08aaa);--on-rose:light-dark(#ffffff,#1a0910);--gold:#e2a23b;--ok:light-dark(#3f7d5d,#8fd0ac);--warn:light-dark(#a8571d,#f2b27a);--kufi:"Noto Kufi Arabic","IBM Plex Sans Arabic",sans-serif;--shadow:0 24px 60px -34px light-dark(rgba(185,61,102,.45),rgba(0,0,0,.8))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{scroll-padding-top:90px;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip;touch-action:manipulation}
+h1,h2,h3,h4{font-family:var(--kufi);font-weight:700;line-height:1.3;text-wrap:balance;margin:0 0 .4em}
+.band{padding:clamp(28px,5vw,80px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+a{color:inherit}a:hover{color:var(--rose)}
+:focus-visible{outline:3px solid var(--rose);outline-offset:3px;border-radius:8px}[tabindex="-1"]:focus{outline:none}
+.ico{width:1.25em;height:1.25em;flex:none;vertical-align:-.25em}
+.btn{font:600 16px "IBM Plex Sans Arabic",sans-serif;min-height:50px;padding:10px 24px;border-radius:999px;border:2px solid var(--rose);background:var(--rose);color:var(--on-rose);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background-color .2s,border-color .2s,color .2s,transform .2s,box-shadow .2s}
+.btn:hover{color:var(--on-rose);transform:translateY(-1px);box-shadow:0 10px 24px -12px var(--rose)}.btn:active{transform:scale(.98)}
+.btn.ghost{background:transparent;color:var(--rose)}.btn.ghost:hover{background:var(--soft);color:var(--rose)}
+.btn[disabled]{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+.en{font-weight:500;letter-spacing:.01em;color:var(--mute)}
+.skip{position:absolute;inset-inline-start:12px;top:-80px;background:var(--rose);color:var(--on-rose);padding:10px 16px;border-radius:10px;z-index:70}.skip:focus{top:12px}
+.dark{position:relative;overflow-x:clip;background:radial-gradient(60% 70% at 85% 0%,var(--pink),transparent 70%),radial-gradient(45% 60% at 5% 100%,light-dark(#fbe7ee,#2a1220),transparent 70%),var(--soft)}
+.wave{position:absolute;inset-inline:0;bottom:-1px;width:100%;height:clamp(30px,5vw,70px);display:block}
+.dark.waved{padding-bottom:clamp(60px,8vw,110px)}
+@keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.rv{animation:rise .6s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*80ms)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.z{stroke:#4a1636;stroke-width:2;stroke-dasharray:5 5;fill:transparent;transition:fill .45s,stroke .3s}
+.z[data-s]{stroke-dasharray:none}.z[data-s=oily]{fill:url(#gShine)}.z[data-s=dry]{fill:url(#pDry)}.z[data-s=drylite]{fill:url(#pDryLite)}.z[data-s=ok]{fill:rgba(74,22,54,.14)}.z[data-s=shinelite]{fill:rgba(242,179,61,.35)}
+.z[data-c="1"]{stroke:#d64d78;stroke-dasharray:3 4;stroke-width:2.5}.z[data-sens="1"]{stroke:#d64d78;stroke-width:3.5}
+.lab{font:600 15px "IBM Plex Sans Arabic",sans-serif;fill:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;font-size:14px;margin:8px 0 0;padding:0;list-style:none;color:var(--mute)}
+.legend li{display:flex;align-items:center;gap:7px}.legend svg{width:18px;height:18px;flex:none}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <radialGradient id="gShine" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#fff" stop-opacity=".95"/><stop offset=".35" stop-color="#f2b33d" stop-opacity=".78"/><stop offset="1" stop-color="#f2b33d" stop-opacity=".38"/></radialGradient>
+    <pattern id="pDry" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="rgba(176,71,111,.16)"/><path d="M1 4 l4 2 l3 -3 M6 10 l4 -2" stroke="#9c3d63" stroke-width="1.2" fill="none"/></pattern>
+    <pattern id="pDryLite" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="rgba(176,71,111,.08)"/><path d="M2 5 l4 2" stroke="#9c3d63" stroke-width="1" fill="none" opacity=".7"/></pattern>
+    <radialGradient id="gFace" cx="40%" cy="30%" r="80%"><stop offset="0" stop-color="#fffafb"/><stop offset="1" stop-color="#f6d6de"/></radialGradient>
+    <radialGradient id="gDish" cx="50%" cy="45%" r="55%"><stop offset=".6" stop-color="rgba(214,77,120,.06)"/><stop offset="1" stop-color="rgba(214,77,120,.0)"/></radialGradient>
+    <radialGradient id="gSpot"><stop offset="0" stop-color="#f2b33d" stop-opacity=".55"/><stop offset=".7" stop-color="#f2b33d" stop-opacity=".25"/><stop offset="1" stop-color="#f2b33d" stop-opacity="0"/></radialGradient>
+  </defs>
+</svg>
+<a class="skip" href="#main">انتقل للمحتوى</a>
+
+<style>
+.top{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px) saturate(1.3);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;flex-wrap:wrap;gap:2px 24px;align-items:center;justify-content:space-between;padding:10px max(5vw,16px) 8px}
+.logo{font:700 24px var(--kufi);color:var(--ink);text-decoration:none;display:flex;gap:10px;align-items:center;min-height:44px;letter-spacing:.08em}
+.logo small{font:500 13px "IBM Plex Sans Arabic",sans-serif;letter-spacing:0;color:var(--mute)}
+.logo img{height:36px;width:auto;display:block}
+.top nav{display:flex;gap:0 18px;overflow-x:auto;scrollbar-width:none;max-width:100%}.top nav::-webkit-scrollbar{display:none}
+.top nav a{text-decoration:none;color:var(--mute);padding:8px 0;font-weight:500;position:relative;white-space:nowrap;flex:none}
+.top nav a::after{content:"";position:absolute;inset-inline:0;bottom:3px;height:2px;border-radius:2px;background:var(--rose);transform:scaleX(0);transform-origin:right;transition:transform .25s}
+.top nav a:hover,.top nav a[aria-current=page]{color:var(--ink)}.top nav a:hover::after,.top nav a[aria-current=page]::after{transform:scaleX(1)}
+</style>
+<header class="top">
+  <div class="wrap">
+    <a class="logo" href="#home"><img src="nma-logo.svg" alt="NMA" width="97" height="36"><small>تحليل البشرة</small></a>
+    <nav aria-label="أقسام الموقع"><a href="#home" data-nav="home">الرئيسية</a><a href="#face" data-nav="face">أسئلة الوجه</a><a href="#body" data-nav="body">أسئلة الجسم</a><a href="#tissue" data-nav="tissue">اختبار المنديل</a></nav>
+  </div>
+</header>
+
+<style>
+/* ---------- HOME ---------- */
+.notice{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 18px;margin:0 0 clamp(22px,3.5vw,40px);font-size:15px;color:var(--mute);max-width:920px;box-shadow:var(--shadow)}
+.notice .ico{color:var(--warn);width:24px;height:24px;margin-top:2px}.notice strong{color:var(--ink)}
+.home h1{font-size:clamp(34px,5.6vw,68px);line-height:1.15;margin-bottom:12px}
+.home .sub{font-size:clamp(17px,1.8vw,20px);color:var(--mute);max-width:60ch;margin:0 0 clamp(24px,4vw,40px)}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-width:980px;gap:clamp(14px,2vw,24px);align-items:stretch}
+.choice{background:var(--card);border:1px solid var(--line);border-radius:28px;padding:clamp(20px,2.6vw,30px);display:flex;flex-direction:column;gap:10px;box-shadow:var(--shadow);position:relative}
+.choice .ib{width:64px;height:64px;border-radius:20px;display:grid;place-items:center;background:var(--soft);color:var(--rose)}
+.choice .ib .ico{width:34px;height:34px}
+.choice h2{font-size:clamp(21px,2.1vw,26px);margin:4px 0 0}.choice .en{font-size:14px;display:block}
+.choice p{margin:0;color:var(--mute)}
+.choice ul{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.choice ul li{display:flex;gap:8px;align-items:center}.choice ul .ico{color:var(--ok);width:18px;height:18px}
+.status{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--mute);margin:auto 0 0}
+.status i{width:10px;height:10px;border-radius:50%;background:var(--line)}.status.done i{background:var(--ok)}.status.part i{background:var(--gold)}
+.choice .acts{margin-top:6px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.both{color:var(--mute);font-size:15px;margin:22px 0 0}
+@media(max-width:760px){.choices{grid-template-columns:minmax(0,1fr)}}
+/* ---------- QUIZ ---------- */
+.qhead{margin-bottom:18px}.qhead h1{font-size:clamp(24px,3.2vw,38px);margin:0}.qhead .en{display:block}
+.backlink{color:var(--mute);text-decoration:none;font-weight:600;padding:8px 0;display:inline-flex;gap:6px;align-items:center}
+.qgrid{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:clamp(18px,3vw,48px);align-items:start}
+.quiz{position:relative;z-index:2;background:var(--card);border:1px solid var(--line);color:var(--ink);border-radius:28px;padding:clamp(18px,3vw,34px);box-shadow:var(--shadow)}
+.prog{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
+.bar{height:8px;background:var(--soft);border-radius:8px;margin:10px 0 22px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#f4a9bf,var(--rose));transition:width .45s cubic-bezier(.2,.8,.2,1)}
+fieldset{border:0;margin:0;padding:0}
+legend{font:700 clamp(19px,2.2vw,25px)/1.5 var(--kufi);margin-bottom:6px;padding:0}
+.hint{color:var(--mute);font-size:14px;margin:0 0 14px}
+@keyframes qin{from{opacity:0;transform:translateX(var(--dx,-18px))}to{opacity:1;transform:none}}
+.in{animation:qin .3s cubic-bezier(.2,.8,.2,1)}
+.opt{position:relative;isolation:isolate;overflow:hidden;display:flex;gap:14px;align-items:center;padding:12px 16px;min-height:58px;margin-bottom:10px;border:1.5px solid var(--line);border-radius:18px;cursor:pointer;background:var(--card);transition:border-color .2s,transform .2s}
+.opt::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--soft);transform:scaleX(0);transform-origin:right;transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.opt:hover{border-color:color-mix(in srgb,var(--rose) 50%,var(--line))}.opt:hover::before{transform:scaleX(1)}
+.opt:has(input:checked){border-color:var(--rose);transform:translateX(-3px)}
+.opt:has(input:checked)::before{transform:scaleX(1);background:var(--pink)}
+.opt:has(input:focus-visible){outline:3px solid var(--rose);outline-offset:2px}
+.lt{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font:700 16px var(--kufi);border:1.5px solid var(--line);color:var(--rose);background:var(--card);transition:background-color .2s,color .2s,border-color .2s}
+.opt:has(input:checked) .lt{background:var(--rose);border-color:var(--rose);color:var(--on-rose)}
+.tx{flex:1}
+.opt input{appearance:none;flex:none;width:22px;height:22px;margin:0;border-radius:50%;border:2px solid var(--line);background:var(--card);transition:border-color .2s}
+.opt input:checked{border-color:var(--rose);background:radial-gradient(circle,var(--rose) 0 42%,var(--card) 46%)}.opt input:focus-visible{outline:none}
+.err{color:var(--rose);font-weight:600;min-height:1.75em;margin:4px 0}
+.undo{margin:0 0 8px;color:var(--mute)}
+.link{font:inherit;font-weight:600;color:var(--rose);background:none;border:0;padding:8px 4px;min-height:44px;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+.qnav{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;margin-top:6px}
+.optintro h2{font-size:clamp(21px,2.5vw,27px)}.optintro ul{margin:0 0 18px;padding-inline-start:1.2em;color:var(--mute)}
+.mapfig{position:sticky;top:90px;margin:0}
+.mapfig #map svg{width:100%;height:auto;display:block;overflow:visible}
+.mapfig figcaption{text-align:center;color:var(--mute);font-size:14px;margin-top:4px}
+.body-map{max-width:380px;margin-inline:auto}
+@keyframes bloom{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+.rings{transform-box:fill-box;transform-origin:center;animation:bloom 1s cubic-bezier(.2,.8,.2,1) both .1s}
+@media(max-width:860px){.qgrid{grid-template-columns:minmax(0,1fr)}.mapfig{position:static;width:min(100%,300px);margin:0 auto}.body-map{width:min(100%,250px)}}
+</style>
+<main id="main">
+  <div id="view"></div>
+
+  <div id="homeMore">
+<style>
+.shead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 48px;align-items:end;margin-bottom:clamp(22px,4vw,40px)}
+.shead h2{font-size:clamp(28px,4vw,48px);margin:0}.shead p{margin:0;color:var(--mute);font-size:17px;max-width:52ch}
+.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:16px 18px 20px;transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s}
+.grid4 .card:nth-child(even){margin-top:36px}
+.grid4 .card:hover{transform:translateY(-4px);box-shadow:var(--shadow)}
+.sw{display:block;width:100%;height:auto;border-radius:18px;background:var(--soft);margin-bottom:14px}
+.card h3{font-size:20px;margin:0}.card .en{display:block;font-size:14px;margin:2px 0 10px}
+.card p{margin:0 0 10px;color:var(--mute)}.card ul{margin:0;padding-inline-start:1.2em;font-size:15px}
+@supports (animation-timeline:view()){.grid4 .card,.paper{animation:rise linear both;animation-timeline:view();animation-range:entry 0% entry 60%}}
+@media(max-width:1000px){.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.shead{grid-template-columns:minmax(0,1fr)}.grid4{grid-template-columns:minmax(0,1fr)}.grid4 .card:nth-child(even){margin-top:0}}
+</style>
+    <section class="band" id="types" aria-labelledby="h-types">
+      <div class="wrap">
+        <div class="shead"><h2 id="h-types">أنواع بشرة الوجه الأربعة</h2><p>نوع بشرة الوجه يتحدد غالباً بكمية الدهون اللي يطلّعها. الحساسية ونقص الماء صفات ممكن تكون مع أي نوع.</p></div>
+        <div class="grid4" id="typeGrid"></div>
+      </div>
+    </section>
+<style>
+.tissue{background:var(--soft);border-block:1px solid var(--line)}
+.tissue .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,5vw,72px);align-items:center}
+.tissue h2{font-size:clamp(28px,4vw,48px)}.tissue .lead{color:var(--mute);margin:0 0 24px}
+.steps{counter-reset:s;list-style:none;padding:0;margin:0}
+.steps li{counter-increment:s;position:relative;padding-inline-start:60px;margin-bottom:22px}
+.steps li::before{content:counter(s);position:absolute;inset-inline-start:0;top:-4px;width:44px;height:44px;border-radius:50%;background:var(--rose);color:var(--on-rose);display:grid;place-items:center;font:700 18px var(--kufi)}
+.steps b{display:block;font:700 18px var(--kufi);margin-bottom:2px}
+.paper{display:block;width:min(100%,440px);height:auto;margin:0 auto 26px;transform:rotate(-4deg);filter:drop-shadow(0 20px 26px rgba(185,61,102,.22))}
+table{width:100%;border-collapse:collapse}th,td{text-align:start;padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mute);font-weight:600;font-size:14px}td:last-child{font-weight:600;color:var(--rose);white-space:nowrap}
+@media(max-width:860px){.tissue .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+    <section class="band tissue" id="tissue" aria-labelledby="h-tissue">
+      <div class="wrap">
+        <div>
+          <h2 id="h-tissue">ورقة نشّاف تقول الحقيقة</h2>
+          <p class="lead">تأكيد سريع لنتيجة الوجه في البيت. تحتاج ورق نشّاف أو منديل ورقي نظيف.</p>
+          <ol class="steps">
+            <li><b>اغسل وجهك بغسول لطيف</b>نشّفه بالمنشفة بلطف وما تحط أي كريم.</li>
+            <li><b>انتظر 30 دقيقة</b>خلّ بشرتك ترجع لطبيعتها بدون لمس.</li>
+            <li><b>اضغط المنديل على وجهك</b>على الجبهة، الأنف، الذقن، وكل خد لحاله.</li>
+            <li><b>شوف المنديل قدام الضوء</b>قارن أماكن الزيت بالجدول.</li>
+          </ol>
+        </div>
+        <div>
+          <svg class="paper" viewBox="0 0 400 280" role="img" aria-label="رسم ورقة نشّاف عليها بقع زيت في الجبهة والأنف والذقن، والخدين أخف">
+            <path d="M8 10 H392 L388 270 H12Z" fill="#fffdfc"/>
+            <path d="M200 10 V270" stroke="#f3e2e6" stroke-dasharray="4 6"/>
+            <g fill="url(#gSpot)"><ellipse cx="200" cy="62" rx="88" ry="30"/><ellipse cx="200" cy="138" rx="24" ry="44"/><ellipse cx="200" cy="228" rx="40" ry="22"/><ellipse cx="88" cy="160" rx="34" ry="30" opacity=".35"/><ellipse cx="312" cy="160" rx="34" ry="30" opacity=".35"/></g>
+            <g font-family="IBM Plex Sans Arabic,sans-serif" font-size="14" fill="#7a5566" text-anchor="middle"><text x="200" y="30">الجبهة</text><text x="252" y="142">الأنف</text><text x="88" y="208">خد</text><text x="312" y="208">خد</text><text x="200" y="262">الذقن</text></g>
+          </svg>
+          <table>
+            <thead><tr><th scope="col">اللي تشوفه على المنديل</th><th scope="col">النوع المحتمل</th></tr></thead>
+            <tbody>
+              <tr><td>زيت واضح من كل الأماكن</td><td>دهنية</td></tr>
+              <tr><td>زيت من الجبهة والأنف والذقن بس</td><td>مختلطة</td></tr>
+              <tr><td>ما فيه زيت والبشرة مشدودة أو تتقشر</td><td>جافة</td></tr>
+              <tr><td>أثر خفيف جداً والبشرة مرتاحة</td><td>عادية</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<style>
+/* ---------- RESULT DASHBOARDS ---------- */
+.rtop .kick{font:700 clamp(17px,1.9vw,21px) var(--kufi);color:var(--rose);margin:0 0 6px}
+.rtop h2{font-size:clamp(32px,5vw,62px);line-height:1.15;margin:0 0 6px}
+.rtop .en{display:block;font-size:clamp(15px,1.7vw,19px);margin-bottom:14px}
+.rtop .x{max-width:62ch;font-size:17px;color:var(--mute);margin:0 0 16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:0 0 16px}
+.chips li{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 14px;font-weight:600;font-size:14px}
+.chips li.conf{background:var(--rose);color:var(--on-rose);border-color:var(--rose)}
+.estimate{font-size:14px;color:var(--mute);max-width:72ch;margin:0}
+.show{display:flex;gap:10px;align-items:flex-start;margin:0 0 18px;padding:10px 14px;border-radius:16px;background:var(--card);border:1px solid var(--line);font-weight:600;max-width:62ch}
+.show .ico{color:var(--rose);margin-top:.2em}
+.quick{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:0;margin:4px 0 16px;max-width:620px}
+.quick li{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px 14px;display:grid;gap:2px}
+.quick span{font-size:14px;color:var(--mute)}.quick b{font:700 18px/1.4 var(--kufi)}
+details.more>summary{list-style:none;cursor:pointer;display:grid;gap:2px;min-height:56px;padding:16px 20px;padding-inline-end:52px;border:1.5px solid var(--line);border-radius:22px;background:var(--card);font:700 18px var(--kufi);color:var(--rose);position:relative}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary small{font:500 14px "IBM Plex Sans Arabic",sans-serif;color:var(--mute)}
+details.more>summary::after{content:"";position:absolute;inset-inline-end:22px;top:50%;width:10px;height:10px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-70%) rotate(45deg);transition:transform .25s}
+details.more[open]>summary::after{transform:translateY(-30%) rotate(-135deg)}
+details.more>summary:hover{background:var(--soft)}
+details.more[open]>summary{margin-bottom:18px}
+.endacts{margin-top:22px}
+.dash{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:26px;padding:clamp(18px,2.4vw,28px);grid-column:span 12}
+.panel.half{grid-column:span 6}.panel h3{font-size:clamp(19px,2vw,23px);display:flex;gap:8px;align-items:center}.panel h3 .ico{color:var(--rose)}
+.panel .note{color:var(--mute);font-size:14px;margin:0 0 14px}
+.ind{display:grid;gap:16px;margin:0;padding:0;list-style:none}
+.ind li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:baseline}
+.ind b{font-weight:600}.ind .v{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+.ind .v small{font-weight:500;color:var(--mute);font-size:13px;margin-inline-start:6px}
+.ind .t{grid-column:1/-1;height:10px;border-radius:10px;background:var(--soft);overflow:hidden;margin:4px 0 2px}
+.ind .t i{display:block;height:100%;border-radius:10px}
+.ind .d{grid-column:1/-1;color:var(--mute);font-size:14px}
+.ind .na .v{color:var(--mute);font-weight:500}
+.ind2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 36px}
+.regwrap{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:24px;align-items:start}
+.regmap{background:var(--soft);border-radius:22px;padding:14px;position:sticky;top:90px}
+.regmap>svg{width:100%;height:auto;display:block;overflow:visible}
+.regs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:12px}
+.reg{border:1px solid var(--line);border-radius:18px;padding:14px 16px;background:var(--bg)}
+.reg h4{font:700 17px var(--kufi);margin:0 0 8px}
+.reg dl{margin:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;font-size:14px}
+.reg dt{color:var(--mute)}.reg dd{margin:0;font-weight:600;text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums}
+.reg .mini{grid-column:1/-1;height:6px;border-radius:6px;background:var(--soft);overflow:hidden;margin-bottom:4px}.reg .mini i{display:block;height:100%;border-radius:6px}
+.reg .need{color:var(--mute);font-size:14px;margin:0}
+.reg .warn{color:var(--rose);font-size:13px;font-weight:600;margin:8px 0 0}
+.reg .hint2{font-size:13px;color:var(--mute);margin:6px 0 0}
+.reg.na{border-style:dashed}
+.list{margin:0;padding-inline-start:1.2em}.list li{margin-bottom:6px}
+.contra{background:var(--soft);border:1px solid color-mix(in srgb,var(--rose) 35%,var(--line));border-radius:16px;padding:12px 16px;margin-top:14px}
+.contra b{color:var(--rose)}
+.meter{height:14px;border-radius:14px;background:var(--soft);overflow:hidden;margin:10px 0}.meter i{display:block;height:100%;background:linear-gradient(90deg,#f4a9bf,var(--ok))}
+.confv{font:700 clamp(28px,4vw,42px)/1.1 var(--kufi);margin:0}
+.routine{list-style:none;margin:0;padding:0;counter-reset:r}
+.routine li{counter-increment:r;position:relative;padding-inline-start:48px;margin-bottom:14px}
+.routine li::before{content:counter(r);position:absolute;inset-inline-start:0;top:0;width:34px;height:34px;border-radius:50%;background:var(--rose);color:var(--on-rose);display:grid;place-items:center;font:700 15px var(--kufi)}
+.routine small{display:block;color:var(--rose);font-weight:600;font-size:13px}
+details.how{border-top:1px solid var(--line);margin-top:8px;padding-top:6px}
+details.how summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center;font-family:var(--kufi)}
+details.how summary:hover{color:var(--rose)}
+.wt{font-size:14px;color:var(--mute)}.wt b{color:var(--ink)}
+#copyMsg{font-weight:600}
+.duo{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(18px,3vw,40px);margin-bottom:14px}
+.rb .lbl{font:700 15px var(--kufi);color:var(--rose);margin:0 0 6px}
+.rb2{border-inline-start:1px solid var(--line);padding-inline-start:clamp(18px,3vw,40px)}
+.rtop h2.sm{font-size:clamp(26px,3.6vw,42px)}
+.jump{color:var(--rose);font-weight:600;text-decoration:underline;text-underline-offset:4px;display:inline-block;padding:8px 0}
+.part{grid-column:span 12;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;border-bottom:2px solid var(--pink);padding-bottom:8px;margin-top:10px;scroll-margin-top:90px}
+.part h2{font-size:clamp(22px,3vw,32px);margin:0}.part p{margin:0;color:var(--mute);font-weight:500}
+.meter.pm i{background:linear-gradient(90deg,#f6d6de,#8a3d5e)}
+.scale{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin:-4px 0 12px}
+.pz{fill:rgba(74,22,54,.05);stroke:#4a1636;stroke-width:1.5}.pz[data-na]{fill:transparent;stroke-dasharray:5 5}
+@media(max-width:900px){.panel.half{grid-column:span 12}.regwrap{grid-template-columns:minmax(0,1fr)}.regmap{position:static;max-width:320px;margin:0 auto;width:100%}.kinds{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:860px){.duo{grid-template-columns:minmax(0,1fr)}.rb2{border-inline-start:0;padding-inline-start:0;border-top:1px solid var(--line);padding-top:18px}}
+@media(max-width:600px){.ind2{grid-template-columns:minmax(0,1fr)}.crow{grid-template-columns:auto minmax(0,1fr)}.crow .lv{grid-column:2;text-align:start}}
+</style>
+
+<style>
+footer{background:var(--soft);border-top:1px solid var(--line);font-size:15px;overflow:hidden}
+footer .wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 40px;align-items:end}
+footer .mark{height:clamp(44px,6vw,64px);width:auto;display:block}
+footer p{margin:0;max-width:64ch;color:var(--mute)}
+@media(max-width:700px){footer .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<footer class="band">
+  <div class="wrap">
+    <div>
+      <p><strong>تنبيه:</strong> هذا التحليل تقديري ويعتمد على إجاباتك، ولا يُعد تشخيصاً طبياً أو بديلاً عن استشارة طبيب الجلدية.</p>
+      <p style="margin-top:8px">الأسئلة محسوبة بأوزان تقديرية غير مثبتة طبياً، وإجاباتك تنحفظ في جهازك بس.</p>
+    </div>
+    <img class="mark" src="nma-logo.svg" alt="" width="172" height="64">
+  </div>
+</footer>
+
+<script src="icons.js"></script>
+<script src="engine.js"></script>
+<script src="app.js" defer></script>
+</body>
+</html>

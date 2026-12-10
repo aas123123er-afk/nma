@@ -1,0 +1,441 @@
+/* NMA platform UI: routing, quizzes, live maps, result dashboards.
+   Scoring lives in engine.js (window.NMA). */
+{
+const E = window.NMA;
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const KEY = "nma-assess-v2";   // v2: short merged face form (question order changed, so v1 answers are not reused)
+const fresh = k => k === "face" ? { a: [], p: [], c: 0, done: false } : { a: [], o: [], c: 0, done: false };
+let S = { face: fresh("face"), body: fresh("body") }, undo = null, dir = 0;
+try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.face && s.body) { S.face = { ...fresh("face"), ...s.face }; S.body = { ...fresh("body"), ...s.body }; } } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
+
+const QS = { face: E.FACE_Q, body: E.BODY_Q };
+const OPT_START = E.BODY_Q.length;          // body step 9 = optional intro
+// Face = one merged flow of type + pore questions. Each step points into S.face.a ("a") or S.face.p ("p").
+const FLOW = E.FACE_FLOW.map(id => id[0] === "f" ? ["a", E.FACE_IDS.indexOf(id)] : ["p", E.PORE_IDS.indexOf(id)]);
+const META = {
+  face: { ar: "تحديد بشرة الوجه بالأسئلة", en: "Facial Skin Analysis Questionnaire", short: "الوجه", desc: "تعرف على طبيعة بشرة وجهك، ونسبة الدهون والجفاف، ومؤشرات الحساسية والحبوب." },
+  body: { ar: "تحديد بشرة الجسم بالأسئلة", en: "Body Skin Analysis Questionnaire", short: "الجسم", desc: "تعرف على حالة بشرة جسمك، والمناطق التي تحتاج إلى الترطيب والعناية الخاصة." }
+};
+const LETTERS = "أبجد";
+const qn = n => n === 1 ? "سؤال واحد" : n === 2 ? "سؤالين" : n <= 10 ? `${n} أسئلة` : `${n} سؤال`;
+const answeredMain = k => QS[k].filter((_, i) => S[k].a[i] != null).length;
+const complete = k => QS[k].every((_, i) => S[k].a[i] != null);
+const poresDone = () => E.PORE_Q.every((_, i) => S.face.p[i] != null);
+const answeredAll = k => answeredMain(k) + (k === "face" ? E.PORE_Q.filter((_, i) => S.face.p[i] != null).length : 0);
+const totalAll = k => QS[k].length + (k === "face" ? E.PORE_Q.length : 0);
+const assess = k => k === "face" ? E.assessFace(S.face.a) : E.assessBody(S.body.a, S.body.o);
+const lvl = p => p == null ? "" : E.LEVEL_AR[E.LEVEL(p)];
+
+/* ---------------- maps ---------------- */
+function zoneAttrs(r, kind) {
+  if (!r || !r.ok) return "";
+  let s = "na";
+  if (kind === "face" && r.oil != null && r.oil >= 60) s = "oily";
+  else if (r.dry != null) s = r.dry >= 60 ? "dry" : r.dry >= 35 ? "drylite" : "ok";
+  return ` data-s="${s}" data-c="${r.conflict ? 1 : 0}" data-sens="${typeof r.sens === "number" && r.sens >= 50 && (r.sensN || 0) >= 2 ? 1 : 0}"`;
+}
+function faceSVG(res) {
+  const R = Object.fromEntries(res.regions.map(r => [r.k, r])), z = k => zoneAttrs(R[k], "face");
+  return `<svg viewBox="-70 -40 440 460" role="img" aria-label="خريطة الوجه: تتلوّن كل منطقة حسب إجاباتك">
+  <g class="rings" fill="none" stroke="rgba(185,61,102,.32)"><circle cx="150" cy="190" r="212" fill="url(#gDish)" stroke-width="1.5"/><circle cx="150" cy="190" r="190" stroke-dasharray="2 9" stroke-width="2"/><circle cx="150" cy="190" r="228" stroke-dasharray="1 5" opacity=".6"/><path d="M150 -22 v16 M150 386 v16 M-62 190 h16 M346 190 h16" stroke-width="2"/></g>
+  <ellipse cx="158" cy="200" rx="118" ry="150" fill="rgba(0,0,0,.35)"/>
+  <ellipse cx="150" cy="190" rx="118" ry="150" fill="url(#gFace)" stroke="#4a1636" stroke-width="2"/>
+  <rect class="z"${z("forehead")} x="72" y="64" width="156" height="58" rx="29"/>
+  <rect class="z"${z("nose")} x="128" y="126" width="44" height="100" rx="22"/>
+  <ellipse class="z"${z("chin")} cx="150" cy="306" rx="44" ry="22"/>
+  <ellipse class="z"${z("cheekR")} cx="88" cy="222" rx="38" ry="44"/>
+  <ellipse class="z"${z("cheekL")} cx="212" cy="222" rx="38" ry="44"/>
+  <g stroke="#4a1636" stroke-width="3" stroke-linecap="round" fill="none"><path d="M88 152 q14 -8 28 0"/><path d="M184 152 q14 -8 28 0"/><path d="M122 268 q28 16 56 0"/></g>
+  <g stroke="var(--rose)" stroke-width="1.2" fill="none"><path d="M226 78 L284 30 h24"/><path d="M172 150 L250 112 h58"/><path d="M194 312 L262 352 h46"/><path d="M60 236 L4 272 h-8"/><path d="M240 236 L292 262 h16"/></g>
+  <text class="lab" x="366" y="22" text-anchor="start">الجبهة</text><text class="lab" x="366" y="104" text-anchor="start">الأنف</text>
+  <text class="lab" x="366" y="344" text-anchor="start">الذقن</text><text class="lab" x="-66" y="264" text-anchor="end">خد يمين</text><text class="lab" x="366" y="254" text-anchor="start">خد يسار</text>
+  </svg>`;
+}
+function bodySVG(res) {
+  const R = Object.fromEntries(res.regions.map(r => [r.k, r])), z = k => zoneAttrs(R[k], "body");
+  const side = (m) => `<g transform="${m}">
+    <rect class="z"${z("arms")} x="80" y="92" width="24" height="72" rx="12"/>
+    <circle class="z"${z("elbows")} cx="92" cy="174" r="12"/>
+    <rect class="z"${z("arms")} x="82" y="186" width="22" height="62" rx="11"/>
+    <ellipse class="z"${z("hands")} cx="93" cy="266" rx="13" ry="17"/>
+    <rect class="z"${z("legs")} x="117" y="240" width="30" height="92" rx="15"/>
+    <circle class="z"${z("knees")} cx="132" cy="344" r="14"/>
+    <rect class="z"${z("legs")} x="119" y="358" width="26" height="72" rx="13"/>
+    <ellipse class="z"${z("feet")} cx="128" cy="442" rx="20" ry="11"/></g>`;
+  return `<svg viewBox="0 0 300 470" role="img" aria-label="خريطة الجسم: تتلوّن كل منطقة حسب إجاباتك">
+  <ellipse cx="150" cy="458" rx="90" ry="10" fill="rgba(0,0,0,.3)"/>
+  <circle cx="150" cy="46" r="28" fill="url(#gFace)" stroke="#4a1636" stroke-width="2"/>
+  <rect x="140" y="72" width="20" height="14" fill="#f3d2d8"/>
+  <g fill="#f8e3e3">${side("")}${side("translate(300 0) scale(-1 1)")}</g>
+  <rect class="z"${z("general")} x="108" y="84" width="84" height="152" rx="34"/>
+  <g stroke="var(--rose)" stroke-width="1.1" fill="none"><path d="M80 120 H44"/><path d="M80 174 H44"/><path d="M80 266 H44"/><path d="M192 150 H256"/><path d="M183 344 H256"/><path d="M171 400 H256"/><path d="M192 442 H256"/></g>
+  <g class="lab" text-anchor="middle" style="font-size:13px"><text x="24" y="124">ذراع</text><text x="24" y="178">كوع</text><text x="24" y="270">يد</text><text x="278" y="154">الجسم</text><text x="278" y="348">ركبة</text><text x="278" y="404">ساق</text><text x="278" y="446">قدم</text></g>
+  </svg>`;
+}
+const legend = kind => `<ul class="legend">
+  ${kind === "face" ? `<li><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="url(#gShine)"/></svg>دهون ولمعان</li>` : ""}
+  <li><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="#fff8f4"/><circle cx="9" cy="9" r="8" fill="url(#pDry)"/></svg>جفاف</li>
+  <li><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="#fff8f4"/><circle cx="9" cy="9" r="8" fill="url(#pDryLite)"/></svg>جفاف خفيف</li>
+  <li><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="#e8c9d0"/></svg>مرتاحة</li>
+  ${kind === "body" ? `<li><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7" fill="#e8c9d0" stroke="#d64d78" stroke-width="3"/></svg>مؤشرات حساسية</li>` : ""}
+  <li><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7" fill="none" stroke="#b93d66" stroke-dasharray="3 3" stroke-width="2"/></svg>معلومات ناقصة</li></ul>`;
+const mapOf = (k, res) => k === "face" ? faceSVG(res) : bodySVG(res);
+function mapBlock(k) {
+  const st = stepInfo(k);
+  if (k === "face" && st.kind === "pore") return `<div id="map">${poreSVG(E.assessPores(S.face.p))}</div><figcaption>كل ما زادت النقاط، كانت المسام أوضح في المنطقة</figcaption>${poreLegend}`;
+  return `<div id="map">${mapOf(k, assess(k))}</div><figcaption>${k === "face" ? "وجهك يتلوّن مع إجاباتك (يمين ويسار وجهك أنت)" : "جسمك يتلوّن مع إجاباتك"}</figcaption>${legend(k)}`;
+}
+/* pore map: dot density per region (deterministic) */
+function dotsIn(cx, cy, rx, ry, pv, seed) {
+  if (pv == null) return "";
+  const step = 15 - pv / 100 * 8, r = .9 + pv / 100 * 1.9, out = [];
+  let i = 0;
+  for (let y = cy - ry; y <= cy + ry; y += step) for (let x = cx - rx; x <= cx + rx; x += step) {
+    i++; const jx = Math.sin(i * 12.9898 + seed) * 43758.5453 % 1 * step * .6, jy = Math.sin(i * 78.233 + seed) * 12345.678 % 1 * step * .6;
+    const px = x + jx, py = y + jy;
+    if (((px - cx) / rx) ** 2 + ((py - cy) / ry) ** 2 <= .86 && (pv >= 35 || i % 3 === 0)) out.push(`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="${r.toFixed(2)}"/>`);
+  }
+  return out.join("");
+}
+function poreSVG(pr) {
+  const R = Object.fromEntries(pr.regions.map(r => [r.k, r]));
+  const zone = (k, shape, cx, cy, rx, ry, seed) => {
+    const r = R[k], ok = r && r.ok;
+    return `<g>${shape.replace("/>", ` class="pz" ${ok ? "" : 'data-na="1"'}/>`)}<g fill="#6b2a4a">${ok ? dotsIn(cx, cy, rx, ry, r.pv, seed) : ""}</g></g>`;
+  };
+  return `<svg viewBox="-70 -40 440 460" role="img" aria-label="خريطة مسام الوجه: النقاط أكثر حيث المسام أوضح">
+  <g class="rings" fill="none" stroke="rgba(185,61,102,.32)"><circle cx="150" cy="190" r="212" fill="url(#gDish)" stroke-width="1.5"/><circle cx="150" cy="190" r="190" stroke-dasharray="2 9" stroke-width="2"/></g>
+  <ellipse cx="158" cy="200" rx="118" ry="150" fill="rgba(0,0,0,.35)"/>
+  <ellipse cx="150" cy="190" rx="118" ry="150" fill="url(#gFace)" stroke="#4a1636" stroke-width="2"/>
+  ${zone("forehead", '<rect x="72" y="64" width="156" height="58" rx="29"/>', 150, 93, 76, 27, 1)}
+  ${zone("nose", '<rect x="128" y="126" width="44" height="100" rx="22"/>', 150, 176, 21, 48, 2)}
+  ${zone("chin", '<ellipse cx="150" cy="306" rx="44" ry="22"/>', 150, 306, 42, 20, 3)}
+  ${zone("cheeks", '<ellipse cx="88" cy="222" rx="38" ry="44"/>', 88, 222, 36, 42, 4)}
+  ${zone("cheeks", '<ellipse cx="212" cy="222" rx="38" ry="44"/>', 212, 222, 36, 42, 5)}
+  <g stroke="#4a1636" stroke-width="3" stroke-linecap="round" fill="none"><path d="M88 152 q14 -8 28 0"/><path d="M184 152 q14 -8 28 0"/><path d="M122 268 q28 16 56 0"/></g>
+  <g stroke="var(--rose)" stroke-width="1.2" fill="none"><path d="M226 78 L284 30 h24"/><path d="M172 150 L250 112 h58"/><path d="M194 312 L262 352 h46"/><path d="M240 236 L292 262 h16"/></g>
+  <text class="lab" x="366" y="22" text-anchor="start">الجبهة</text><text class="lab" x="366" y="104" text-anchor="start">الأنف</text>
+  <text class="lab" x="366" y="344" text-anchor="start">الذقن</text><text class="lab" x="366" y="254" text-anchor="start">الخدود</text>
+  </svg>`;
+}
+const poreLegend = `<ul class="legend"><li><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="#f8e3e3"/><g fill="#6b2a4a"><circle cx="5" cy="6" r="1.6"/><circle cx="11" cy="5" r="1.6"/><circle cx="8" cy="10" r="1.6"/><circle cx="13" cy="11" r="1.6"/><circle cx="5" cy="13" r="1.6"/></g></svg>مسام واضحة</li><li><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="#f8e3e3"/><g fill="#6b2a4a"><circle cx="7" cy="7" r="1"/><circle cx="12" cy="11" r="1"/></g></svg>مسام صغيرة</li><li><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7" fill="none" stroke="#b93d66" stroke-dasharray="3 3" stroke-width="2"/></svg>معلومات ناقصة</li></ul>`;
+
+/* ---------------- HOME ---------------- */
+const I = (n, c) => window.nmaIcon(n, c);
+function statusOf(k) {
+  const n = answeredAll(k), T = totalAll(k);
+  if (S[k].done && complete(k)) return ["done", k === "face" && !poresDone() ? "نتيجتك جاهزة، وقسم المسام جديد" : "مكتمل، نتيجتك جاهزة"];
+  if (n) return ["part", `جاوبت على ${n} من ${T}`];
+  return ["", "ما بديت"];
+}
+const DISCLAIMER = "هذا التحليل تقديري ويعتمد على إجاباتك، ولا يُعد تشخيصاً طبياً أو بديلاً عن استشارة طبيب الجلدية.";
+function renderHome() {
+  const qcard = (k, i, icon, bullets) => {
+    const [cls, txt] = statusOf(k), m = META[k];
+    const btns = cls === "done"
+      ? `<a class="btn" href="#${k}-result">اعرض النتيجة</a><button type="button" class="btn ghost" data-act="restart" data-k="${k}">أعد الاختبار</button>`
+      : cls === "part"
+        ? `<a class="btn" href="#${k}">كمّل الأسئلة</a><button type="button" class="btn ghost" data-act="restart" data-k="${k}">ابدأ من جديد</button>`
+        : `<a class="btn" href="#${k}">ابدأ الأسئلة</a>`;
+    return `<article class="choice rv" style="--i:${i + 2}"><span class="ib">${I(icon)}</span><h2>${m.ar}<span class="en" translate="no">${m.en}</span></h2><p>${m.desc}</p>
+      <ul>${bullets.map(b => `<li>${I("check")}${b}</li>`).join("")}</ul>
+      <p class="status ${cls}"><i aria-hidden="true"></i>${txt}</p><div class="acts">${btns}</div></article>`;
+  };
+  return `<section class="band dark waved home" aria-labelledby="h-home"><div class="wrap">
+    <p class="notice rv" role="note">${I("info")}<span><strong>تنبيه:</strong> ${DISCLAIMER}</span></p>
+    <h1 id="h-home" class="rv" style="--i:1" tabindex="-1">اعرف نوع بشرتك</h1>
+    <p class="sub rv" style="--i:1">جاوب على أسئلة بسيطة عن وجهك أو جسمك، وخلال دقيقتين تعرف نوع بشرتك. بعدها ورِّ النتيجة لموظف خدمة العملاء.</p>
+    <div class="choices">${qcard("face", 0, "questionnaire", ["11 سؤال، تقريباً دقيقتين", "لو تبي غسول أو كريم للوجه", "يحدد نوع البشرة والمسام والحساسية والحبوب"])}${qcard("body", 1, "body", ["9 أسئلة + سؤالين اختياريين", "لو تبي لوشن أو منتج للجسم", "نتيجة لكل منطقة: اليدين، الأكواع، الركب، القدمين…"])}</div>
+    <p class="both">ما يلزم تسوي الاثنين. اختر حسب المنتج اللي تبيه، والموظف يساعدك.</p>
+    ${undoBanner(null)}
+  </div><svg class="wave" viewBox="0 0 1440 110" preserveAspectRatio="none" aria-hidden="true"><path d="M0 70 C 240 10 480 110 760 60 S 1200 20 1440 64 V110 H0Z" fill="var(--bg)"/></svg></section>`;
+}
+function undoBanner(k) {
+  if (!undo || (k && undo.k !== k)) return "";
+  return `<p class="undo" id="undo">انمسحت إجابات اختبار ${META[undo.k].short}. <button type="button" class="link" data-act="undo">تراجع</button></p>`;
+}
+
+/* ---------------- QUIZ ---------------- */
+function stepInfo(k) {
+  const s = S[k], c = s.c;
+  if (k === "body" && c === OPT_START) return { kind: "intro" };
+  if (k === "body" && c > OPT_START) { const i = c - OPT_START - 1; return { kind: "opt", i, q: E.BODY_OPT[i], val: s.o[i] }; }
+  if (k === "face") { const [src, i] = FLOW[Math.min(c, FLOW.length - 1)]; return src === "p" ? { kind: "pore", i, q: E.PORE_Q[i], val: s.p[i] } : { kind: "main", i, q: QS.face[i], val: s.a[i] }; }
+  return { kind: "main", i: c, q: QS[k][c], val: s.a[c] };
+}
+function questionHTML(q, val, hint) {
+  return `<fieldset class="${dir ? "in" : ""}" style="--dx:${dir < 0 ? 18 : -18}px"><legend>${esc(q.t)}</legend><p class="hint">${hint}</p>${q.o.map((o, j) => `<label class="opt"><b class="lt" aria-hidden="true">${LETTERS[j]}</b><span class="tx">${esc(o.t)}</span><input type="radio" name="q" value="${j}"${val === j ? " checked" : ""}></label>`).join("")}</fieldset>`;
+}
+function progHTML(k) {
+  const st = stepInfo(k), T = totalAll(k), n = answeredAll(k);
+  const bar = `<div class="bar" role="progressbar" aria-label="تقدّم الاختبار" aria-valuemin="0" aria-valuemax="${T}" aria-valuenow="${n}"><i id="barI" style="width:${n / T * 100}%"></i></div>`;
+  if (k === "face") {
+    const lbl = `سؤال ${Math.min(S.face.c, FLOW.length - 1) + 1} من ${T}${st.kind === "pore" ? " · المسام" : ""}`;
+    return `<div class="prog"><span>${lbl}</span><span id="done">جاوبت على ${n} من ${T}</span></div>${bar}`;
+  }
+  if (st.kind === "main") return `<div class="prog"><span>سؤال ${st.i + 1} من ${QS[k].length}</span><span id="done">جاوبت على ${n} من ${T}</span></div><div class="bar" role="progressbar" aria-label="تقدّم الاختبار" aria-valuemin="0" aria-valuemax="${T}" aria-valuenow="${n}"><i id="barI" style="width:${n / T * 100}%"></i></div>`;
+  const oi = st.kind === "opt" ? st.i + 1 : 0;
+  return `<div class="prog"><span>${st.kind === "opt" ? `سؤال اختياري ${oi} من ${E.BODY_OPT.length}` : "الأسئلة الأساسية خلصت"}</span><span id="done">جاوبت على ${n} من ${T}</span></div><div class="bar" role="progressbar" aria-label="تقدّم الاختبار" aria-valuemin="0" aria-valuemax="${T}" aria-valuenow="${n}"><i style="width:100%"></i></div>`;
+}
+function quizCard(k) {
+  const st = stepInfo(k), s = S[k];
+  if (st.kind === "intro") return `<div class="quiz optintro">${progHTML(k)}
+    <h2 tabindex="-1" id="qfocus">سؤالين اختياريين لدقة أكثر</h2>
+    <p>الأسئلة الأساسية ما سألت عن <b>الذراعين</b> و<b>القدمين</b>. إذا جاوبت عليهم نقدر نعطيك نتيجة لكل منطقة منهم، وإذا لا، بنقول لك إن المعلومات ناقصة بدل ما نخمّن.</p>
+    <ul><li>سؤال عن بشرة الذراعين</li><li>سؤال عن القدمين والكعوب</li></ul>
+    ${undoBanner(k)}
+    <div class="qnav"><button type="button" class="btn ghost" data-act="back">السابق</button><div class="acts"><button type="button" class="btn ghost" data-act="finish">اعرض النتيجة الحين</button><button type="button" class="btn" data-act="optyes">جاوب على السؤالين</button></div></div></div>`;
+  const last = k === "face" ? s.c >= FLOW.length - 1 : st.kind === "main" ? false : st.i === E.BODY_OPT.length - 1;
+  const hint = st.kind === "opt" ? "سؤال اختياري. اختر إجابة وحدة أو اضغط تخطي." : st.kind === "pore" ? "عن منطقة T (الجبهة والأنف والذقن). اختر إجابة وحدة." : "اختر إجابة وحدة.";
+  return `<form class="quiz" id="qform" novalidate autocomplete="off">${progHTML(k)}
+    <div id="qBox">${questionHTML(st.q, st.val, hint)}</div>
+    <p class="err" id="err" role="alert"></p>${undoBanner(k)}
+    <div class="qnav"><button type="button" class="btn ghost" data-act="back"${s.c === 0 ? ' style="visibility:hidden"' : ""}>السابق</button>
+    <div class="acts">${st.kind === "opt" ? `<button type="button" class="btn ghost" data-act="skip">تخطي</button>` : ""}<button type="submit" class="btn">${last ? "اعرض النتيجة" : "التالي"}</button></div></div></form>`;
+}
+function renderQuiz(k) {
+  const res = assess(k), m = META[k];
+  return `<section class="band dark waved" aria-labelledby="h-quiz"><div class="wrap">
+    <a class="backlink" href="#home">→ الرئيسية</a>
+    <div class="qhead"><h1 id="h-quiz" tabindex="-1">${m.ar}</h1><span class="en" translate="no">${m.en}</span></div>
+    <div class="qgrid"><div id="qcard">${quizCard(k)}</div>
+    <figure class="mapfig ${k === "body" ? "body-map" : ""}" id="mapfig">${mapBlock(k)}</figure></div>
+  </div><svg class="wave" viewBox="0 0 1440 110" preserveAspectRatio="none" aria-hidden="true"><path d="M0 70 C 240 10 480 110 760 60 S 1200 20 1440 64 V110 H0Z" fill="var(--bg)"/></svg></section>`;
+}
+function refreshQuiz(k, focusQ) {
+  $("#qcard").innerHTML = quizCard(k); dir = 0;
+  $("#mapfig").innerHTML = mapBlock(k);
+  if (focusQ) ($("#qBox input") || $("#qfocus"))?.focus({ preventScroll: true });
+}
+
+/* ---------------- RESULT ---------------- */
+const IND = {
+  face: [
+    ["oil", "الدهون", "#d9b26a", "قد إيش وجهك يطلّع دهون ويلمع."],
+    ["dry", "الجفاف", "#b7a08a", "قد إيش وجهك ناقصه دهون، فيشد أو يتقشر."],
+    ["dehyd", "نقص الماء", "#8fa9b8", "قد إيش بشرتك عطشانة للماء. ممكن يصير حتى لو بشرتك دهنية."],
+    ["hyd", "الحاجة للترطيب", "#94ad9f", "أعلى رقم بين الجفاف ونقص الماء."],
+    ["sens", "مؤشرات الحساسية", "#c58f9d", "قد إيش بشرتك تتأثر من الكريمات والعطور."],
+    ["acne", "قابلية الحبوب", "#a99bb8", "قد إيش تطلع لك حبوب."],
+    ["combo", "علامات البشرة المختلطة", "#c4a585", "قد إيش الأنف والجبهة يختلفون عن الخدود."],
+    ["normal", "علامات البشرة العادية", "#a3a89a", "قد إيش وجهك متوازن ومرتاح."]
+  ],
+  body: [
+    ["dry", "الجفاف العام", "#b7a08a", "قد إيش جلد جسمك يجف بشكل عام."],
+    ["hyd", "الحاجة للترطيب", "#94ad9f", "قد إيش جسمك يحتاج ترطيب ويرجع له الجفاف."],
+    ["rough", "الخشونة", "#a1887f", "خشونة الجلد، خصوصاً في الأكواع والركب واليدين والكعب."],
+    ["sens", "مؤشرات الحساسية", "#c58f9d", "قد إيش جلدك يحك أو يحمر من المنتجات."],
+    ["regDry", "جفاف مناطق معينة", "#c4a585", "فيه مناطق أنشف من غيرها."],
+    ["regDiff", "اختلاف بين المناطق", "#9aa3b0", "قد إيش حالة جلدك تختلف من مكان لمكان."],
+    ["sun", "التعرض للشمس", "#d9b26a", "قد إيش جسمك يتعرض للشمس."]
+  ]
+};
+const DIM_AR = Object.fromEntries([...IND.face, ...IND.body].map(([k, ar]) => [k, ar]));
+function indicators(k, res) {
+  return `<ul class="ind ind2">${IND[k].map(([d, ar, col, x]) => {
+    const p = res.scores[d], n = res.evidence[d] || 0;
+    if (p == null) return `<li class="na"><b>${ar}</b><span class="v">نحتاج معلومات أكثر</span><span class="d">${x}</span></li>`;
+    let extra = d === "hyd" && k === "face" ? `من ${qn(Math.max(res.evidence.dry || 0, res.evidence.dehyd || 0))}` : `من ${qn(n)}`;
+    if (d === "sens") extra = res.sens.ar;
+    return `<li><b>${ar}</b><span class="v">${p}%<small>${lvl(p)}</small></span><span class="t" aria-hidden="true"><i style="width:${p}%;background:${col}"></i></span><span class="d">${x} <span>(${esc(extra)})</span></span></li>`;
+  }).join("")}</ul>`;
+}
+function regionCard(k, r, res) {
+  if (!r.ok) {
+    const opt = k === "body" && (r.k === "arms" || r.k === "feet") ? `<button type="button" class="link" data-act="goopt" data-i="${r.k === "arms" ? 0 : 1}">جاوب على سؤال عنها</button>` : "";
+    return `<div class="reg na"><h4>${r.ar}</h4><p class="need">نحتاج معلومات أكثر عن هذه المنطقة.</p>${r.hint ? `<p class="hint2">${esc(r.hint)}</p>` : ""}${opt}</div>`;
+  }
+  const row = (label, p, col, single) => p == null ? "" : `<dt>${label}</dt><dd>${single ? "إشارة وحدة" : `${p}% · ${lvl(p)}`}</dd><span class="mini" aria-hidden="true"><i style="width:${p}%;background:${col}"></i></span>`;
+  let rows = "";
+  if (k === "face") {
+    rows += row("الدهون", r.oil, "#d9b26a") + row("الجفاف", r.dry, "#b7a08a");
+    if (r.hyd != null) rows += `<dt>الحاجة للترطيب</dt><dd>${E.NEED_AR[E.LEVEL(r.hyd)]}</dd>`;
+    if (r.acne != null) rows += `<dt>قابلية الحبوب</dt><dd>${lvl(r.acne)}</dd>`;
+    if (r.general) rows += `<dt>الحساسية</dt><dd>${esc(r.sens.ar)}</dd>`;
+  } else {
+    rows += row("الجفاف", r.dry, "#b7a08a") + row("الخشونة", r.rough, "#a1887f") + row("مؤشرات الحساسية", r.sens, "#c58f9d", r.sens >= 50 && r.sensN === 1);
+    if (r.hyd != null) rows += `<dt>الحاجة للترطيب</dt><dd>${E.NEED_AR[E.LEVEL(r.hyd)]}</dd>`;
+  }
+  return `<div class="reg"><h4>${r.ar}</h4><dl>${rows}</dl>${r.conflict ? `<p class="warn">إجاباتك عن هذه المنطقة متعارضة، فخذ الأرقام بحذر.</p>` : ""}</div>`;
+}
+
+/* ---------------- PORE REPORT (independent from skin type) ---------------- */
+function poreTop(pr) {
+  if (!pr.complete) return `<p class="lbl">2. مسام منطقة T</p><h2 class="sm">ما جاوبت على قسم المسام</h2><p class="x">باقي أسئلة عن مسام الجبهة والأنف والذقن.</p><button type="button" class="btn" data-act="gopores">جاوب على أسئلة المسام</button>`;
+  return `<p class="lbl">2. مسام منطقة T</p><h2 class="sm">${esc(pr.cls.ar)}</h2><span class="en" translate="no">${esc(pr.cls.en)}</span>
+    <ul class="chips"><li class="conf">ثقة النتيجة: ${pr.confidence.ar}</li>${pr.top.length ? `<li>أوضحها: ${esc(pr.top.join("، "))}</li>` : ""}</ul>
+    <p class="x">${esc(pr.key === "insufficient" ? pr.why : pr.cls.x)}</p>`;
+}
+function porePart(pr) {
+  const head = `<div class="part" id="part2"><h2>2. تحليل مسام منطقة T</h2><p>T-Zone Pore Analysis · نتيجة مستقلة عن نوع البشرة والدهون</p></div>`;
+  if (!pr.complete) return head + `<div class="panel"><h3>ما جاوبت على أسئلة المسام</h3><p class="note">جاوب على أسئلة المسام الباقية عشان نطلع لك تحليل المسام. نتيجة نوع بشرتك ما بتتغير.</p><button type="button" class="btn" data-act="gopores">جاوب على أسئلة المسام</button></div>`;
+  const ins = pr.key === "insufficient";
+  const regCard = r => !r.ok
+    ? `<div class="reg na"><h4>${r.ar}</h4><p class="need">نحتاج معلومات أكثر عن هذه المنطقة.</p></div>`
+    : `<div class="reg"><h4>${r.ar}</h4><dl><dt>وضوح المسام</dt><dd>${r.pv}% · ${lvl(r.pv)}</dd><span class="mini" aria-hidden="true"><i style="width:${r.pv}%;background:#8a5a6e"></i></span><dt>التقدير</dt><dd>${r.pv >= 65 ? "واضحة" : r.pv >= 35 ? "متوسطة" : "صغيرة"}</dd></dl>${r.conflict ? `<p class="warn">إجاباتك عن هذه المنطقة متعارضة.</p>` : ""}${r.n === 1 ? `<p class="hint2">من إجابة وحدة عن هذه المنطقة.</p>` : ""}</div>`;
+  return head + `
+    <div class="panel half"><h3>مؤشر وضوح المسام</h3>
+      ${ins ? `<p class="confv" style="font-size:28px">نحتاج معلومات أكثر</p><p>${esc(pr.why)}</p>`
+        : `<p class="confv">${pr.score}% <small style="font-size:.5em">${esc(pr.cls.ar)}</small></p><div class="meter pm" aria-hidden="true"><i style="width:${pr.score}%"></i></div>
+           <p class="scale"><span>صغيرة</span><span>متوسطة</span><span>واضحة</span></p>`}
+      <p class="note"><b>تقدير تعليمي:</b> هذا الرقم محسوب من إجاباتك فقط، مو قياس طبي ولا تصوير لبشرتك. وهو مستقل عن الدهون: ممكن بشرتك تكون دهنية ومسامها صغيرة، أو العكس.</p>
+      <p class="note">مبني على ${qn(pr.evidence)} عن حجم المسام. ثقة النتيجة: ${pr.confidence.ar} (${pr.confidence.pct}%).</p>
+      ${pr.confidence.reasons.length ? `<ul class="list">${pr.confidence.reasons.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}</div>
+    <div class="panel half"><h3>وين المسام أوضح؟</h3><p class="note">كل منطقة لحالها، لأن المسام ما تكون بنفس الشكل في كل الوجه.</p>
+      <div class="regwrap pw"><div class="regmap">${poreSVG(pr)}${poreLegend}</div><div class="regs">${pr.regions.map(regCard).join("")}</div></div>
+      ${pr.top.length && !ins ? `<p style="margin-top:12px"><b>أوضح المسام في:</b> ${esc(pr.top.join("، "))}</p>` : ""}</div>
+    <div class="panel"><h3>ملاحظات ونصائح للمسام</h3>
+      ${pr.contradictions.length ? `<div class="contra" style="margin:0 0 14px"><b>لاحظنا تعارض في إجاباتك عن المسام:</b><ul class="list">${pr.contradictions.map(c => `<li>${esc(c.ar)}</li>`).join("")}</ul></div>` : ""}
+      ${pr.notes.length ? `<ul class="list">${pr.notes.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : ""}
+      ${pr.tips.length ? `<h4>عشان تبان المسام أقل</h4><ul class="list">${pr.tips.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : `<p class="note">جاوب مرة ثانية على أسئلة المسام وأنت قدام مراية عشان نقدر نعطيك نتيجة.</p><button type="button" class="btn ghost" data-act="gopores">أعد أسئلة المسام</button>`}
+    </div>`;
+}
+function renderResult(k) {
+  const res = assess(k), m = META[k], t = res.type, rc = res.recs, other = k === "face" ? "body" : "face";
+  const chips = [`<li class="conf">ثقة النتيجة: ${res.confidence.ar}</li>`].concat((res.tags || []).filter(x => x !== "مؤشرات حساسية").map(x => `<li>${esc(x)}</li>`));   // sensitivity has its own line below
+  const acneP = k === "face" ? res.scores.acne : null;
+  const quick = `<ul class="quick" aria-label="ملخص سريع">
+      <li><span>الحساسية</span><b>${esc(res.sens.ar)}</b></li>
+      ${k === "face" ? `<li><span>قابلية الحبوب</span><b>${acneP == null ? "نحتاج معلومات أكثر" : esc(lvl(acneP))}</b></li>` : ""}</ul>`;
+  const method = E.method(k);
+  const pr = k === "face" ? E.assessPores(S.face.p) : null;
+  return `<section class="band dark rtop" aria-labelledby="h-res"><div class="wrap">
+    <a class="backlink" href="#home">→ الرئيسية</a>
+    <h1 class="kick" id="h-res" tabindex="-1">نتيجة تحليل بشرتك · ${m.short}</h1>
+    <p class="show">${I("info")}ورِّ هذي الشاشة لموظف خدمة العملاء، وهو يساعدك تختار المنتج المناسب.</p>
+    ${k === "face" ? `<div class="duo"><div class="rb"><p class="lbl">1. نوع البشرة والدهون</p><h2>${esc(t.ar)}</h2><span class="en" translate="no">${esc(t.en)}</span>
+      <ul class="chips">${chips.join("")}</ul><p class="x">${esc(t.x)}</p></div>
+      <div class="rb rb2">${poreTop(pr)}</div></div>${quick}`
+    : `<h2>${esc(t.ar)}</h2><span class="en" translate="no">${esc(t.en)}</span>
+    <ul class="chips">${chips.join("")}</ul>
+    <p class="x">${esc(t.x)}</p>${quick}`}
+    <p class="estimate">الأرقام في التفاصيل تقديرات من إجاباتك على الأسئلة، مو قياسات مختبر أو جهاز. وهذا التقييم مو تشخيص طبي.</p>
+  </div></section>
+  <section class="band"><div class="wrap">
+  <details class="more"><summary><span>عرض التفاصيل</span><small>النسب، كل منطقة، الثقة، ونصائح العناية</small></summary><div class="dash">
+    ${k === "face" ? `<div class="part" id="part1"><h2>1. تحليل نوع البشرة والدهون</h2><p>Skin Type &amp; Oiliness Analysis</p></div>` : ""}
+    <div class="panel"><h3>${I("shine")}المؤشرات</h3><p class="note">كل مؤشر مستقل عن الثاني، فما يلزم مجموعها يكون 100%. مثلاً ممكن بشرتك تكون دهنية وناقصها ماء بنفس الوقت.</p>${indicators(k, res)}</div>
+    <div class="panel"><h3>${I("target")}حسب المنطقة</h3><p class="note">${k === "face" ? "كل منطقة من وجهك لحالها. الأسئلة ما فرّقت بين الخد اليمين واليسار، فلهم نفس التقدير. الحساسية تقدير عام للوجه كله." : "كل منطقة من جسمك لحالها، لأن حالة الجلد تختلف من مكان لمكان. ما نعطي نسبة لمنطقة ما عندنا عنها إجابة."}</p>
+      <div class="regwrap"><div class="regmap">${mapOf(k, res)}${legend(k)}</div><div class="regs">${res.regions.map(r => regionCard(k, r, res)).join("")}</div></div></div>
+    <div class="panel half"><h3>${I("alert")}أهم الملاحظات</h3><ul class="list">${res.concerns.map(c => `<li>${esc(c)}</li>`).join("")}</ul>
+      <p class="note" style="margin-top:10px"><b>الحساسية:</b> ${esc(res.sens.text)} وتذكّر إن الحساسية ممكن تكون مع أي نوع بشرة.</p>
+      ${res.contradictions.length ? `<div class="contra"><b>لاحظنا تعارض في إجاباتك:</b><ul class="list">${res.contradictions.map(c => `<li>${esc(c.ar)}</li>`).join("")}</ul>عشان كذا خفّضنا الثقة. جرّب تعدّل إجاباتك على أساس حالتك المعتادة.</div>` : ""}</div>
+    <div class="panel half"><h3>${I("check")}مستوى الثقة في النتيجة</h3><p class="confv">${res.confidence.pct}% <small style="font-size:.5em">${res.confidence.ar}</small></p>
+      <div class="meter" aria-hidden="true"><i style="width:${res.confidence.pct}%"></i></div>
+      ${res.confidence.reasons.length ? `<ul class="list">${res.confidence.reasons.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : `<p class="note">إجاباتك واضحة ومتناسقة.</p>`}
+      <p class="note">الثقة تقيس وضوح إجاباتك، مو دقة طبية. ما نعطي أكثر من 95% لأن هذا تقدير.</p></div>
+    <div class="panel half"><h3>${I("droplet")}نصائح عامة للعناية</h3><p class="note">لاختيار المنتج نفسه، اسأل موظف خدمة العملاء.</p><ol class="routine">${rc.routine.map(x => `<li><small>${esc(x.when)}</small>${esc(x.t)}</li>`).join("")}</ol>
+      <h4>نصائح تناسب جو السعودية</h4><ul class="list">${rc.climate.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>
+    <div class="panel half">${rc.spf.length ? `<h3>${I("sun")}واقي الشمس المناسب لك</h3><ul class="list">${rc.spf.map(x => `<li>${esc(x)}</li>`).join("")}</ul><h4>طريقة الاستخدام الصحيحة</h4><ul class="list">${rc.spfHowto.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : `<h3>واقي الشمس</h3><p class="note">قلت إن جسمك ما يتعرض للشمس كثير. إذا طلعت في الشمس، استخدم واقي SPF 50 على الأماكن المكشوفة.</p>`}</div>
+    ${k === "face" ? porePart(pr) : ""}
+    <div class="panel">
+      <details class="how"><summary>كيف حسبنا النتيجة؟</summary>
+        <ul class="list">
+          <li>كل سؤال له <b>وزن</b> لكل مؤشر، حسب قد إيش يخبرنا عنه. وكل إجابة تعطي درجة من 0 إلى 1.</li>
+          <li>النسبة = مجموع (الوزن × الدرجة) ÷ مجموع الأوزان للأسئلة اللي تخص المؤشر.</li>
+          <li>المؤشرات مستقلة، فما يلزم مجموعها 100%.</li>
+          <li>الجفاف (نقص الدهون) غير نقص الماء، ولكل واحد أسئلته.</li>
+          <li>ما نقول إن عندك حساسية من إجابة وحدة. نحتاج ${k === "face" ? "إجابتين" : "3 إجابات"} على الأقل تدل عليها.</li>
+          <li>(ما أدري) ما تنحسب لك ولا عليك، بس تقلل الثقة.</li>
+          <li>ما نعطي نسبة لمنطقة ما عندنا عنها إجابات كافية.</li>
+          <li>إذا لقينا إجابات متعارضة نخفّض الثقة، وإذا كثرت نعطيك (نتيجة غير مؤكدة) بدل ما نخمّن.</li>
+          <li>هذي طريقة تقديرية مبنية على أسئلة، وليست مثبتة طبياً.</li>
+          ${k === "face" ? `<li><b>المسام لها حساب مستقل:</b> أسئلة المسام الأربعة ما تدخل في نوع البشرة، وأسئلة نوع البشرة ما تدخل في المسام.</li>
+          <li>النقاط الصغيرة داخل مسام الأنف (رؤوس سوداء أو خيوط دهنية) ما نحسبها كمسام واسعة.</li>
+          <li>وصف منطقة T بأنها جافة أو مشدودة ما نحسبه في حجم المسام، لأنه وصف لسطح البشرة.</li>
+          <li>مؤشر المسام يحتاج إجابتين واضحتين على الأقل، وإذا فيه تعارضين أو أكثر نقول (نحتاج معلومات أكثر).</li>
+          <li>أوزان المسام: ${E.PORE_Q.map(q => `سؤال ${E.flowNo(q.id)}: ${[...new Set(q.o.filter(o => o.g).map(o => o.g[1]))].join(" أو ") || "بدون وزن (وصف فقط)"}`).join("، ")}.</li>` : ""}
+        </ul>
+        <p class="wt">${Object.entries(method).filter(([d]) => DIM_AR[d]).map(([d, l]) => `<b>${DIM_AR[d]}:</b> ${l.join("، ")}`).join("<br>")}</p>
+      </details></div>
+  </div></details>
+    <div class="acts endacts">
+      <a class="btn" href="#${k}" data-act="edit" data-k="${k}">عدّل إجاباتك</a>
+      <button type="button" class="btn ghost" data-act="restart" data-k="${k}">أعد اختبار ${m.short}</button>
+      <a class="btn ghost" href="#${S[other].done && complete(other) ? other + "-result" : other}">${S[other].done && complete(other) ? `اعرض نتيجة ${META[other].short}` : `سوّ اختبار ${META[other].short}`}</a>
+    </div>
+  </div></section>`;
+}
+
+/* ---------------- face types section (home) ---------------- */
+const BLOB = "M14 58 C18 26 58 10 96 16 C132 22 150 40 144 58 C138 78 96 84 60 78 C32 75 12 72 14 58Z";
+const TYPES = [
+  ["بشرة جافة", "Dry Skin", "تحتاج إلى الترطيب العميق ودعم حاجز البشرة.", ["إحساس شد بعد الغسيل", "تقشر أو خشونة", "تحتاج ترطيب أكثر من مرة"], `<path d="${BLOB}" fill="#fff8f4"/><path d="${BLOB}" fill="url(#pDry)" stroke="#9c3d63" stroke-dasharray="3 4"/>`],
+  ["بشرة دهنية", "Oily Skin", "تحتاج إلى تنظيم إفراز الدهون واستخدام منتجات خفيفة.", ["لمعة بكل الوجه", "مسام واسعة", "حبوب متكررة"], `<path d="${BLOB}" fill="url(#gShine)"/><ellipse cx="62" cy="36" rx="22" ry="8" fill="#fff" opacity=".7"/>`],
+  ["بشرة مختلطة", "Combination Skin", "تحتاج إلى عناية متوازنة حسب اختلاف مناطق الوجه.", ["لمعة في الجبهة والأنف", "خدود عادية أو جافة", "مسام واضحة حول الأنف"], `<clipPath id="cpCombo"><rect x="80" width="80" height="90"/></clipPath><path d="${BLOB}" fill="#fff8f4"/><path d="${BLOB}" fill="url(#pDry)"/><path d="${BLOB}" fill="url(#gShine)" clip-path="url(#cpCombo)"/><path d="M80 10 V84" stroke="#9c3d63" stroke-dasharray="2 4"/>`],
+  ["بشرة عادية", "Normal Skin", "تحتاج إلى المحافظة على توازن البشرة وترطيبها.", ["لا لمعة زايدة ولا شد", "مسام متوسطة", "حبوب قليلة"], `<path d="${BLOB}" fill="#f1d3da"/><ellipse cx="66" cy="36" rx="26" ry="9" fill="#fff" opacity=".45"/>`]
+];
+$("#typeGrid").innerHTML = TYPES.map(([n, en, x, signs, sw]) => `<article class="card"><svg class="sw" viewBox="0 0 160 90" aria-hidden="true">${sw}</svg><h3>${n}</h3><span class="en" translate="no">${en}</span><p>${x}</p><ul>${signs.map(s => `<li>${s}</li>`).join("")}</ul></article>`).join("");
+
+/* ---------------- routing ---------------- */
+const VIEWS = ["home", "face", "body", "face-result", "body-result"];
+let current = null;
+function route() {
+  const h = (location.hash || "#home").slice(1);
+  let v = VIEWS.includes(h) ? h : "home";
+  if (h === "camera" || h === "camera-result") { location.replace("#home"); return; }   // old camera links (camera removed)
+  if (v === "face-result" || v === "body-result") { const k = v.split("-")[0]; if (!complete(k) || !S[k].done) { location.replace("#" + k); return; } }
+  const view = $("#view");
+  view.innerHTML = v === "home" ? renderHome() : v === "face" || v === "body" ? renderQuiz(v) : renderResult(v.split("-")[0]);
+  $("#homeMore").hidden = v !== "home";
+  document.querySelectorAll("[data-nav]").forEach(a => { const on = a.dataset.nav === (h === "tissue" ? "tissue" : v.split("-")[0]); on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); });
+  if (h === "tissue" || h === "types") document.getElementById(h).scrollIntoView();
+  else if (current !== null) { window.scrollTo(0, 0); view.querySelector("h1")?.focus({ preventScroll: true }); }
+  current = v;
+}
+window.addEventListener("hashchange", route);
+
+/* ---------------- events ---------------- */
+const quizKey = () => current === "face" || current === "body" ? current : null;
+function finish(k) { S[k].done = true; save(); location.hash = `${k}-result`; }
+document.addEventListener("change", e => {
+  const k = quizKey(); if (!k || e.target.name !== "q") return;
+  const st = stepInfo(k), v = +e.target.value;
+  if (st.kind === "main") S[k].a[st.i] = v; else if (st.kind === "pore") S.face.p[st.i] = v; else S[k].o[st.i] = v;
+  undo = null; save();
+  $("#mapfig").innerHTML = mapBlock(k);
+  const n = answeredAll(k), T = totalAll(k);
+  if ($("#done")) $("#done").textContent = `جاوبت على ${n} من ${T}`;
+  if ($("#barI")) $("#barI").style.width = (n / T * 100) + "%";
+  $("#err").textContent = ""; document.getElementById("undo")?.remove();
+});
+document.addEventListener("submit", e => {
+  if (e.target.id !== "qform") return;
+  e.preventDefault();
+  const k = quizKey(), st = stepInfo(k), s = S[k];
+  if (st.val == null) { $("#err").textContent = st.kind === "opt" ? "اختر إجابة أو اضغط تخطي." : "اختر إجابة عشان تكمل."; $("#qBox input")?.focus(); return; }
+  if (k === "face" && s.c >= FLOW.length - 1) {
+    const miss = FLOW.findIndex(([src, i]) => s[src][i] == null);
+    if (miss > -1) { s.c = miss; save(); refreshQuiz(k, true); $("#err").textContent = "فيه سؤال ما جاوبت عليه، جاوبه عشان تطلع النتيجة."; return; }
+    return finish(k);
+  }
+  if (k === "body" && st.kind === "opt" && st.i === E.BODY_OPT.length - 1) return finish(k);
+  s.c++; dir = 1; save(); refreshQuiz(k, true);
+});
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const act = b.dataset.act, k = b.dataset.k || quizKey();
+  if (act === "jump") { e.preventDefault(); document.getElementById(b.dataset.to)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); return; }
+  if (act === "back") { const s = S[k]; if (s.c > 0) { s.c--; dir = -1; save(); refreshQuiz(k, true); } }
+  else if (act === "skip") { const s = S[k], st = stepInfo(k); s.o[st.i] = undefined; if (st.i === E.BODY_OPT.length - 1) finish(k); else { s.c++; dir = 1; save(); refreshQuiz(k, true); } }
+  else if (act === "gopores") { S.face.c = Math.max(0, FLOW.findIndex(([src, i]) => S.face[src][i] == null)); save(); location.hash = "face"; }
+  else if (act === "optyes") { S.body.c = OPT_START + 1; dir = 1; save(); refreshQuiz("body", true); }
+  else if (act === "finish") {
+    const miss = QS.body.findIndex((_, i) => S.body.a[i] == null);
+    if (miss > -1) { S.body.c = miss; save(); refreshQuiz("body", true); $("#err").textContent = "فيه سؤال ما جاوبت عليه، جاوبه عشان تطلع النتيجة."; return; }
+    finish("body");
+  }
+  else if (act === "restart") {
+    undo = { k, prev: JSON.parse(JSON.stringify(S[k])) }; S[k] = fresh(k); save();
+    if (location.hash === "#" + k) route(); else location.hash = k;
+  }
+  else if (act === "undo" && undo) { const u = undo; undo = null; S[u.k] = u.prev; save(); const to = u.prev.done && complete(u.k) ? `${u.k}-result` : u.k; if (location.hash === "#" + to) route(); else location.hash = to; }
+  else if (act === "edit") { S[k].c = 0; save(); }
+  else if (act === "goopt") { S.body.c = OPT_START + 1 + (+b.dataset.i); save(); location.hash = "body"; }
+
+});
+
+route();
+}
