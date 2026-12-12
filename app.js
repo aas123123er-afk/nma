@@ -10,6 +10,20 @@ let S = { face: fresh("face"), body: fresh("body") }, undo = null, dir = 0;
 try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.face && s.body) { S.face = { ...fresh("face"), ...s.face }; S.body = { ...fresh("body"), ...s.body }; } } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
+/* Theme toggle: light (white + pink, default) ↔ dark. Choice is kept on this device only. */
+const themeBtn = $("#themeBtn"), themeMeta = $("meta[name=theme-color]");
+const setTheme = t => {
+  document.documentElement.dataset.theme = t;
+  themeMeta.content = t === "dark" ? "#16090f" : "#ffffff";
+  themeBtn.setAttribute("aria-pressed", String(t === "dark"));
+};
+setTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
+themeBtn.addEventListener("click", () => {
+  const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+  setTheme(t);
+  try { localStorage.setItem("nma-theme", t); } catch (e) {}
+});
+
 const QS = { face: E.FACE_Q, body: E.BODY_Q };
 const OPT_START = E.BODY_Q.length;          // body step 9 = optional intro
 // Face = one merged flow of type + pore questions. Each step points into S.face.a ("a") or S.face.p ("p").

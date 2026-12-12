@@ -7,6 +7,7 @@
 <meta name="claude:search" content="صفحة عربية لتحديد نوع البشرة من NMA بأسئلة بسيطة، فيها خياران: بشرة الوجه مع مسام منطقة T، وبشرة الجسم. الشخص يجاوب سؤال بسؤال، وتطلع له نتيجة مختصرة بنوع البشرة والمسام والحساسية، والتفاصيل مطوية تحتها. تصميم أبيض ووردي فاتح. يشبه استبيان أو اختبار نوع البشرة.">
 <meta name="description" content="اعرف نوع بشرة وجهك وجسمك من NMA بأسئلة بسيطة خلال دقيقتين، وورِّ النتيجة لموظف خدمة العملاء عشان يساعدك تختار المنتج المناسب.">
 <meta name="theme-color" content="#ffffff">
+<script>/* Apply the saved theme before first paint (no flash). Default: light. */try{if(localStorage.getItem("nma-theme")==="dark"){document.documentElement.dataset.theme="dark";document.querySelector('meta[name=theme-color]').content="#16090f"}}catch(e){}</script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <!-- Sharing preview (WhatsApp, X, iMessage). After the final domain is set, make og:image absolute, e.g. https://skin.nma.com.sa/og-image.jpg -->
@@ -29,7 +30,7 @@
    COLOUR and TYPE: أبيض + وردي فاتح، وردي غامق للأزرار، حبر برقوقي للنص؛ Noto Kufi Arabic للعناوين و IBM Plex Sans Arabic للنص.
    LAYOUT: رئيسية ببطاقتين (الوجه/الجسم)، شاشة سؤال واحد، نتيجة مختصرة فوق والتفاصيل مطوية. Mobile-first، عمود واحد تحت 860px. */
 :root{color-scheme:light;--bg:light-dark(#ffffff,#16090f);--soft:light-dark(#fdf2f5,#221019);--pink:light-dark(#f8dce4,#3a1b2a);--card:light-dark(#ffffff,#1d0d15);--ink:light-dark(#3b1830,#f8e6ec);--mute:light-dark(#7a5566,#c7a4b1);--line:light-dark(#f2d6de,#43243a);--rose:light-dark(#ab3560,#f08aaa);--on-rose:light-dark(#ffffff,#1a0910);--gold:#e2a23b;--ok:light-dark(#3f7d5d,#8fd0ac);--warn:light-dark(#a8571d,#f2b27a);--kufi:"Noto Kufi Arabic","IBM Plex Sans Arabic",sans-serif;--shadow:0 24px 60px -34px light-dark(rgba(185,61,102,.45),rgba(0,0,0,.8))}
-:root[data-theme=light]{color-scheme:light}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html{scroll-padding-top:90px;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip;touch-action:manipulation}
@@ -81,11 +82,19 @@ a{color:inherit}a:hover{color:var(--rose)}
 .top nav a{text-decoration:none;color:var(--mute);padding:8px 0;font-weight:500;position:relative;white-space:nowrap;flex:none}
 .top nav a::after{content:"";position:absolute;inset-inline:0;bottom:3px;height:2px;border-radius:2px;background:var(--rose);transform:scaleX(0);transform-origin:right;transition:transform .25s}
 .top nav a:hover,.top nav a[aria-current=page]{color:var(--ink)}.top nav a:hover::after,.top nav a[aria-current=page]::after{transform:scaleX(1)}
+.theme-btn{order:3;width:44px;height:44px;flex:none;display:grid;place-items:center;border:1px solid var(--line);border-radius:999px;background:var(--soft);color:var(--rose);cursor:pointer;padding:0;transition:background-color .2s,border-color .2s}
+.theme-btn:hover{border-color:var(--rose)}.theme-btn svg{width:22px;height:22px}
+.theme-btn .i-sun{display:none}:root[data-theme=dark] .theme-btn .i-sun{display:block}:root[data-theme=dark] .theme-btn .i-moon{display:none}
+@media (max-width:859px){.top nav{order:3;flex-basis:100%}.theme-btn{order:2}}
 </style>
 <header class="top">
   <div class="wrap">
     <a class="logo" href="#home"><img src="nma-logo.svg" alt="NMA" width="97" height="36"><small>تحليل البشرة</small></a>
     <nav aria-label="أقسام الموقع"><a href="#home" data-nav="home">الرئيسية</a><a href="#face" data-nav="face">أسئلة الوجه</a><a href="#body" data-nav="body">أسئلة الجسم</a><a href="#tissue" data-nav="tissue">اختبار المنديل</a></nav>
+    <button type="button" class="theme-btn" id="themeBtn" aria-pressed="false" aria-label="الوضع الليلي" title="الوضع الليلي">
+      <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
+      <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M18.5 12L21 12M16.5 16.5L18.5 18.5M12 18.5L12 21M7.5 16.5L5.5 18.5M5.5 12L3 12M7.5 7.5L5.5 5.5M12 5.5L12 3M16.5 7.5L18.5 5.5"/></svg>
+    </button>
   </div>
 </header>
 
