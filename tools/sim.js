@@ -1,7 +1,8 @@
-// Compare the short form (v2) with the full form (v1) on simulated customers.
-// Usage: node sim.js <v1 engine path> <v2 engine path> [consistency=0.8] [n=20000]
-const V1 = require(process.argv[2]);
-const V2 = require(process.argv[3]);
+// Compare the short form (current engine.js) with the original full form (tools/engine-v1.js) on simulated customers.
+// Usage (from the project root): node tools/sim.js tools/engine-v1.js engine.js [consistency=0.8] [n=20000]
+const path = require("path");
+const V1 = require(path.resolve(process.argv[2]));
+const V2 =require(path.resolve(process.argv[3]));
 const P_TRUE = +(process.argv[4] || 0.8);
 const N = +(process.argv[5] || 20000);
 

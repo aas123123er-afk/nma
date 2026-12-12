@@ -1,0 +1,5 @@
+CLAUDE.md
+tools/shots/
+.DS_Store
+node_modules/
+__pycache__/

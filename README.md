@@ -81,7 +81,7 @@ Order: f1 → f3 → f8 → f6 → p6 → p1 → p2 → p3 → f5 → f7 → f9 
 Sensitivity still needs 2 signals, so both sensitivity questions stay. Contradiction rules were remapped by question id;
 FC1 (f1 vs f2) and PC5 (cheeks) were removed because their questions are gone.
 
-**How the set was chosen** (`sim.js`, 50,000 simulated customers per run; each answers "in character" with a set probability):
+**How the set was chosen** (`tools/sim.js` against `tools/engine-v1.js`, 50,000 simulated customers per run; each answers "in character" with a set probability):
 
 | Answer consistency | Skin type matches the simulated truth (full → short) | T-zone pores (full → short) | Same skin type as the full form |
 |---|---|---|---|
