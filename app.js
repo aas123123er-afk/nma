@@ -4,10 +4,11 @@
 const E = window.NMA;
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const KEY = "nma-assess-v2";   // v2: short merged face form (question order changed, so v1 answers are not reused)
-const fresh = k => k === "face" ? { a: [], p: [], c: 0, done: false } : { a: [], o: [], c: 0, done: false };
-let S = { face: fresh("face"), body: fresh("body") }, undo = null, dir = 0;
-try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s && s.face && s.body) { S.face = { ...fresh("face"), ...s.face }; S.body = { ...fresh("body"), ...s.body }; } } catch (e) {}
+const KEY = "nma-assess-v3";   // v3: quick + detailed face forms (answer options changed, so older answers are not reused)
+// "quick" and "face" (= detailed) both hold face answers in the same shape; "up" = detailed form continued from the quick one.
+const fresh = k => k === "body" ? { a: [], o: [], c: 0, done: false } : { a: [], p: [], c: 0, done: false, up: false };
+let S = { quick: fresh("quick"), face: fresh("face"), body: fresh("body") }, undo = null, dir = 0;
+try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); localStorage.removeItem("nma-assess-v2"); if (s && s.quick && s.face && s.body) { S.quick = { ...fresh("quick"), ...s.quick }; S.face = { ...fresh("face"), ...s.face }; S.body = { ...fresh("body"), ...s.body }; } } catch (e) {}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 
 /* Theme toggle: light (white + pink, default) ↔ dark. Choice is kept on this device only. */
@@ -24,22 +25,24 @@ themeBtn.addEventListener("click", () => {
   try { localStorage.setItem("nma-theme", t); } catch (e) {}
 });
 
-const QS = { face: E.FACE_Q, body: E.BODY_Q };
 const OPT_START = E.BODY_Q.length;          // body step 9 = optional intro
-// Face = one merged flow of type + pore questions. Each step points into S.face.a ("a") or S.face.p ("p").
-const FLOW = E.FACE_FLOW.map(id => id[0] === "f" ? ["a", E.FACE_IDS.indexOf(id)] : ["p", E.PORE_IDS.indexOf(id)]);
+// Each face form is a flow of steps. A step points into S[k].a ("a", skin questions) or S[k].p ("p", pore questions).
+const toFlow = ids => ids.map(id => id[0] === "p" ? ["p", E.PORE_IDS.indexOf(id)] : ["a", E.FACE_IDS.indexOf(id)]);
+const FLOWS = { quick: toFlow(E.QUICK_FLOW), face: toFlow(E.FACE_FLOW), body: E.BODY_Q.map((_, i) => ["a", i]) };
+const isFace = k => k !== "body";
 const META = {
-  face: { ar: "تحديد بشرة الوجه بالأسئلة", en: "Facial Skin Analysis Questionnaire", short: "الوجه", desc: "تعرف على طبيعة بشرة وجهك، ونسبة الدهون والجفاف، ومؤشرات الحساسية والحبوب." },
+  quick: { ar: "التحليل السريع للوجه", en: "Quick Facial Skin Analysis", short: "الوجه السريع" },
+  face: { ar: "التحليل التفصيلي للوجه", en: "Detailed Facial Skin Analysis", short: "الوجه التفصيلي" },
   body: { ar: "تحديد بشرة الجسم بالأسئلة", en: "Body Skin Analysis Questionnaire", short: "الجسم", desc: "تعرف على حالة بشرة جسمك، والمناطق التي تحتاج إلى الترطيب والعناية الخاصة." }
 };
-const LETTERS = "أبجد";
+const LETTERS = ["أ", "ب", "ج", "د", "هـ"];
 const qn = n => n === 1 ? "سؤال واحد" : n === 2 ? "سؤالين" : n <= 10 ? `${n} أسئلة` : `${n} سؤال`;
-const answeredMain = k => QS[k].filter((_, i) => S[k].a[i] != null).length;
-const complete = k => QS[k].every((_, i) => S[k].a[i] != null);
-const poresDone = () => E.PORE_Q.every((_, i) => S.face.p[i] != null);
-const answeredAll = k => answeredMain(k) + (k === "face" ? E.PORE_Q.filter((_, i) => S.face.p[i] != null).length : 0);
-const totalAll = k => QS[k].length + (k === "face" ? E.PORE_Q.length : 0);
-const assess = k => k === "face" ? E.assessFace(S.face.a) : E.assessBody(S.body.a, S.body.o);
+const has = (k, [src, i]) => S[k][src][i] != null;
+const firstMissing = k => FLOWS[k].findIndex(st => !has(k, st));
+const complete = k => firstMissing(k) === -1;
+const answeredAll = k => FLOWS[k].filter(st => has(k, st)).length;
+const totalAll = k => FLOWS[k].length;
+const assess = k => k === "quick" ? E.assessQuick(S.quick.a, S.quick.p) : k === "face" ? E.assessFace(S.face.a) : E.assessBody(S.body.a, S.body.o);
 const lvl = p => p == null ? "" : E.LEVEL_AR[E.LEVEL(p)];
 
 /* ---------------- maps ---------------- */
@@ -97,6 +100,7 @@ const legend = kind => `<ul class="legend">
   <li><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7" fill="none" stroke="#b93d66" stroke-dasharray="3 3" stroke-width="2"/></svg>معلومات ناقصة</li></ul>`;
 const mapOf = (k, res) => k === "face" ? faceSVG(res) : bodySVG(res);
 function mapBlock(k) {
+  if (k === "quick") return "";   // five answers are too few to colour a map
   const st = stepInfo(k);
   if (k === "face" && st.kind === "pore") return `<div id="map">${poreSVG(E.assessPores(S.face.p))}</div><figcaption>كل ما زادت النقاط، كانت المسام أوضح في المنطقة</figcaption>${poreLegend}`;
   return `<div id="map">${mapOf(k, assess(k))}</div><figcaption>${k === "face" ? "وجهك يتلوّن مع إجاباتك (يمين ويسار وجهك أنت)" : "جسمك يتلوّن مع إجاباتك"}</figcaption>${legend(k)}`;
@@ -140,28 +144,34 @@ const poreLegend = `<ul class="legend"><li><svg viewBox="0 0 18 18" aria-hidden=
 const I = (n, c) => window.nmaIcon(n, c);
 function statusOf(k) {
   const n = answeredAll(k), T = totalAll(k);
-  if (S[k].done && complete(k)) return ["done", k === "face" && !poresDone() ? "نتيجتك جاهزة، وقسم المسام جديد" : "مكتمل، نتيجتك جاهزة"];
+  if (S[k].done && complete(k)) return ["done", "مكتمل، نتيجتك جاهزة"];
   if (n) return ["part", `جاوبت على ${n} من ${T}`];
   return ["", "ما بديت"];
 }
 const DISCLAIMER = "هذا التحليل تقديري ويعتمد على إجاباتك، ولا يُعد تشخيصاً طبياً أو بديلاً عن استشارة طبيب الجلدية.";
 function renderHome() {
-  const qcard = (k, i, icon, bullets) => {
-    const [cls, txt] = statusOf(k), m = META[k];
-    const btns = cls === "done"
-      ? `<a class="btn" href="#${k}-result">اعرض النتيجة</a><button type="button" class="btn ghost" data-act="restart" data-k="${k}">أعد الاختبار</button>`
+  const btns = (k, start, ghost) => {
+    const [cls] = statusOf(k), g = ghost ? " ghost" : "";
+    return cls === "done"
+      ? `<a class="btn${g}" href="#${k}-result">اعرض النتيجة</a><button type="button" class="link" data-act="restart" data-k="${k}">أعد الاختبار</button>`
       : cls === "part"
-        ? `<a class="btn" href="#${k}">كمّل الأسئلة</a><button type="button" class="btn ghost" data-act="restart" data-k="${k}">ابدأ من جديد</button>`
-        : `<a class="btn" href="#${k}">ابدأ الأسئلة</a>`;
-    return `<article class="choice rv" style="--i:${i + 2}"><span class="ib">${I(icon)}</span><h2>${m.ar}<span class="en" translate="no">${m.en}</span></h2><p>${m.desc}</p>
-      <ul>${bullets.map(b => `<li>${I("check")}${b}</li>`).join("")}</ul>
-      <p class="status ${cls}"><i aria-hidden="true"></i>${txt}</p><div class="acts">${btns}</div></article>`;
+        ? `<a class="btn${g}" href="#${k}">كمّل الأسئلة</a><button type="button" class="link" data-act="restart" data-k="${k}">ابدأ من جديد</button>`
+        : `<a class="btn${g}" href="#${k}">${start}</a>`;
   };
+  const status = k => { const [cls, txt] = statusOf(k); return `<p class="status ${cls}"><i aria-hidden="true"></i>${txt}</p>`; };
+  const ticks = l => `<ul>${l.map(b => `<li>${I("check")}${b}</li>`).join("")}</ul>`;
+  const mode = (k, name, meta, x, ghost) => `<div class="mode"><h3>${name}<small>${meta}</small></h3><p>${x}</p>${statusOf(k)[0] ? status(k) : ""}<div class="acts">${btns(k, "ابدأ " + name, ghost)}</div></div>`;
+  const faceCard = `<article class="choice rv" style="--i:2"><span class="ib">${I("questionnaire")}</span><h2>تحليل بشرة الوجه<span class="en" translate="no">Facial Skin Analysis</span></h2><p>لو تبي غسول أو كريم للوجه. اختر الطريقة اللي تناسبك:</p>
+      ${mode("quick", "التحليل السريع", `${totalAll("quick")} أسئلة`, "نوع بشرتك، ومؤشرات الحساسية والحبوب.", false)}
+      ${mode("face", "التحليل التفصيلي", `${totalAll("face")} سؤال`, "نتيجة أدق، ومعها المسام والتصبغات والخطوط.", true)}</article>`;
+  const bodyCard = `<article class="choice rv" style="--i:3"><span class="ib">${I("body")}</span><h2>${META.body.ar}<span class="en" translate="no">${META.body.en}</span></h2><p>${META.body.desc}</p>
+      ${ticks(["9 أسئلة + سؤالين اختياريين", "لو تبي لوشن أو منتج للجسم", "نتيجة لكل منطقة: اليدين، الأكواع، الركب، القدمين…"])}
+      ${status("body")}<div class="acts">${btns("body", "ابدأ الأسئلة", false)}</div></article>`;
   return `<section class="band dark waved home" aria-labelledby="h-home"><div class="wrap">
     <p class="notice rv" role="note">${I("info")}<span><strong>تنبيه:</strong> ${DISCLAIMER}</span></p>
     <h1 id="h-home" class="rv" style="--i:1" tabindex="-1">اعرف نوع بشرتك</h1>
-    <p class="sub rv" style="--i:1">جاوب على أسئلة بسيطة عن وجهك أو جسمك، وخلال دقيقتين تعرف نوع بشرتك. بعدها ورِّ النتيجة لموظف خدمة العملاء.</p>
-    <div class="choices">${qcard("face", 0, "questionnaire", ["11 سؤال، تقريباً دقيقتين", "لو تبي غسول أو كريم للوجه", "يحدد نوع البشرة والمسام والحساسية والحبوب"])}${qcard("body", 1, "body", ["9 أسئلة + سؤالين اختياريين", "لو تبي لوشن أو منتج للجسم", "نتيجة لكل منطقة: اليدين، الأكواع، الركب، القدمين…"])}</div>
+    <p class="sub rv" style="--i:1">جاوب على أسئلة بسيطة عن وجهك أو جسمك، وتعرف نوع بشرتك خلال دقايق. بعدها ورِّ النتيجة لموظف خدمة العملاء.</p>
+    <div class="choices">${faceCard}${bodyCard}</div>
     <p class="both">ما يلزم تسوي الاثنين. اختر حسب المنتج اللي تبيه، والموظف يساعدك.</p>
     ${undoBanner(null)}
   </div><svg class="wave" viewBox="0 0 1440 110" preserveAspectRatio="none" aria-hidden="true"><path d="M0 70 C 240 10 480 110 760 60 S 1200 20 1440 64 V110 H0Z" fill="var(--bg)"/></svg></section>`;
@@ -176,8 +186,14 @@ function stepInfo(k) {
   const s = S[k], c = s.c;
   if (k === "body" && c === OPT_START) return { kind: "intro" };
   if (k === "body" && c > OPT_START) { const i = c - OPT_START - 1; return { kind: "opt", i, q: E.BODY_OPT[i], val: s.o[i] }; }
-  if (k === "face") { const [src, i] = FLOW[Math.min(c, FLOW.length - 1)]; return src === "p" ? { kind: "pore", i, q: E.PORE_Q[i], val: s.p[i] } : { kind: "main", i, q: QS.face[i], val: s.a[i] }; }
-  return { kind: "main", i: c, q: QS[k][c], val: s.a[c] };
+  if (isFace(k)) { const F = FLOWS[k], [src, i] = F[Math.min(c, F.length - 1)]; return src === "p" ? { kind: "pore", i, q: E.PORE_Q[i], val: s.p[i] } : { kind: "main", i, q: E.FACE_Q[i], val: s.a[i] }; }
+  return { kind: "main", i: c, q: E.BODY_Q[c], val: s.a[c] };
+}
+/* Next step in a flow. After upgrading from the quick form, questions already answered there are skipped. */
+function nextStep(k) {
+  let c = S[k].c + 1;
+  if (S[k].up) while (c < FLOWS[k].length && has(k, FLOWS[k][c])) c++;
+  return c;
 }
 function questionHTML(q, val, hint) {
   return `<fieldset class="${dir ? "in" : ""}" style="--dx:${dir < 0 ? 18 : -18}px"><legend>${esc(q.t)}</legend><p class="hint">${hint}</p>${q.o.map((o, j) => `<label class="opt"><b class="lt" aria-hidden="true">${LETTERS[j]}</b><span class="tx">${esc(o.t)}</span><input type="radio" name="q" value="${j}"${val === j ? " checked" : ""}></label>`).join("")}</fieldset>`;
@@ -185,11 +201,11 @@ function questionHTML(q, val, hint) {
 function progHTML(k) {
   const st = stepInfo(k), T = totalAll(k), n = answeredAll(k);
   const bar = `<div class="bar" role="progressbar" aria-label="تقدّم الاختبار" aria-valuemin="0" aria-valuemax="${T}" aria-valuenow="${n}"><i id="barI" style="width:${n / T * 100}%"></i></div>`;
-  if (k === "face") {
-    const lbl = `سؤال ${Math.min(S.face.c, FLOW.length - 1) + 1} من ${T}${st.kind === "pore" ? " · المسام" : ""}`;
+  if (isFace(k)) {
+    const lbl = `سؤال ${Math.min(S[k].c, T - 1) + 1} من ${T}${st.kind === "pore" ? " · المسام" : ""}`;
     return `<div class="prog"><span>${lbl}</span><span id="done">جاوبت على ${n} من ${T}</span></div>${bar}`;
   }
-  if (st.kind === "main") return `<div class="prog"><span>سؤال ${st.i + 1} من ${QS[k].length}</span><span id="done">جاوبت على ${n} من ${T}</span></div><div class="bar" role="progressbar" aria-label="تقدّم الاختبار" aria-valuemin="0" aria-valuemax="${T}" aria-valuenow="${n}"><i id="barI" style="width:${n / T * 100}%"></i></div>`;
+  if (st.kind === "main") return `<div class="prog"><span>سؤال ${st.i + 1} من ${T}</span><span id="done">جاوبت على ${n} من ${T}</span></div><div class="bar" role="progressbar" aria-label="تقدّم الاختبار" aria-valuemin="0" aria-valuemax="${T}" aria-valuenow="${n}"><i id="barI" style="width:${n / T * 100}%"></i></div>`;
   const oi = st.kind === "opt" ? st.i + 1 : 0;
   return `<div class="prog"><span>${st.kind === "opt" ? `سؤال اختياري ${oi} من ${E.BODY_OPT.length}` : "الأسئلة الأساسية خلصت"}</span><span id="done">جاوبت على ${n} من ${T}</span></div><div class="bar" role="progressbar" aria-label="تقدّم الاختبار" aria-valuemin="0" aria-valuemax="${T}" aria-valuenow="${n}"><i style="width:100%"></i></div>`;
 }
@@ -201,8 +217,8 @@ function quizCard(k) {
     <ul><li>سؤال عن بشرة الذراعين</li><li>سؤال عن القدمين والكعوب</li></ul>
     ${undoBanner(k)}
     <div class="qnav"><button type="button" class="btn ghost" data-act="back">السابق</button><div class="acts"><button type="button" class="btn ghost" data-act="finish">اعرض النتيجة الحين</button><button type="button" class="btn" data-act="optyes">جاوب على السؤالين</button></div></div></div>`;
-  const last = k === "face" ? s.c >= FLOW.length - 1 : st.kind === "main" ? false : st.i === E.BODY_OPT.length - 1;
-  const hint = st.kind === "opt" ? "سؤال اختياري. اختر إجابة وحدة أو اضغط تخطي." : st.kind === "pore" ? "عن منطقة T (الجبهة والأنف والذقن). اختر إجابة وحدة." : "اختر إجابة وحدة.";
+  const last = isFace(k) ? nextStep(k) >= FLOWS[k].length : st.kind === "main" ? false : st.i === E.BODY_OPT.length - 1;
+  const hint = st.kind === "opt" ? "سؤال اختياري. اختر إجابة وحدة أو اضغط تخطي." : st.kind === "pore" ? "عن منطقة T (الجبهة والأنف والذقن). اختر إجابة وحدة." : st.q.h || "اختر إجابة وحدة.";
   return `<form class="quiz" id="qform" novalidate autocomplete="off">${progHTML(k)}
     <div id="qBox">${questionHTML(st.q, st.val, hint)}</div>
     <p class="err" id="err" role="alert"></p>${undoBanner(k)}
@@ -214,8 +230,9 @@ function renderQuiz(k) {
   return `<section class="band dark waved" aria-labelledby="h-quiz"><div class="wrap">
     <a class="backlink" href="#home">→ الرئيسية</a>
     <div class="qhead"><h1 id="h-quiz" tabindex="-1">${m.ar}</h1><span class="en" translate="no">${m.en}</span></div>
-    <div class="qgrid"><div id="qcard">${quizCard(k)}</div>
-    <figure class="mapfig ${k === "body" ? "body-map" : ""}" id="mapfig">${mapBlock(k)}</figure></div>
+    ${isFace(k) ? `<nav class="modes" aria-label="طريقة تحليل الوجه">${[["quick", "سريع"], ["face", "تفصيلي"]].map(([x, n]) => `<a href="#${x}"${x === k ? ' aria-current="page"' : ""}>${n}<small>${totalAll(x)} ${totalAll(x) > 10 ? "سؤال" : "أسئلة"}</small></a>`).join("")}</nav>` : ""}
+    <div class="qgrid${k === "quick" ? " solo" : ""}"><div id="qcard">${quizCard(k)}</div>
+    <figure class="mapfig ${k === "body" ? "body-map" : ""}" id="mapfig"${k === "quick" ? " hidden" : ""}>${mapBlock(k)}</figure></div>
   </div><svg class="wave" viewBox="0 0 1440 110" preserveAspectRatio="none" aria-hidden="true"><path d="M0 70 C 240 10 480 110 760 60 S 1200 20 1440 64 V110 H0Z" fill="var(--bg)"/></svg></section>`;
 }
 function refreshQuiz(k, focusQ) {
@@ -306,18 +323,29 @@ function porePart(pr) {
       ${pr.tips.length ? `<h4>عشان تبان المسام أقل</h4><ul class="list">${pr.tips.map(n => `<li>${esc(n)}</li>`).join("")}</ul>` : `<p class="note">جاوب مرة ثانية على أسئلة المسام وأنت قدام مراية عشان نقدر نعطيك نتيجة.</p><button type="button" class="btn ghost" data-act="gopores">أعد أسئلة المسام</button>`}
     </div>`;
 }
+/* One question each, so these are words, never percentages */
+const mark = p => p == null ? "نحتاج معلومات أكثر" : p >= 67 ? "واضحة" : p >= 34 ? "خفيفة" : "ما فيه علامات";
+function concernPanel(res) {
+  const s = res.scores, rows = [
+    ["الحبوب", s.acne == null ? mark(null) : lvl(s.acne), "قد إيش تطلع لك حبوب."],
+    ["التصبغات", mark(s.pigment), "كلف، نمش، بقع داكنة، أو لون غير موحد."],
+    ["الخطوط أثناء الراحة", mark(s.lines), "خطوط تبان ووجهك مرتاح، غير خطوط الابتسامة والتعابير."]];
+  return `<div class="panel"><h3>${I("spots")}مشاكل البشرة العامة</h3><p class="note">هذي مستقلة عن نوع البشرة، وممكن تكون مع أي نوع.</p>
+    <div class="regs">${rows.map(([n, v, x]) => `<div class="reg"><h4>${n}</h4><p class="cv">${esc(v)}</p><p class="hint2">${x}</p></div>`).join("")}</div></div>`;
+}
 function renderResult(k) {
-  const res = assess(k), m = META[k], t = res.type, rc = res.recs, other = k === "face" ? "body" : "face";
+  const res = assess(k), m = META[k], t = res.type, rc = res.recs, other = isFace(k) ? "body" : S.face.done && complete("face") ? "face" : "quick", full = k !== "quick";
   const chips = [`<li class="conf">ثقة النتيجة: ${res.confidence.ar}</li>`].concat((res.tags || []).filter(x => x !== "مؤشرات حساسية").map(x => `<li>${esc(x)}</li>`));   // sensitivity has its own line below
-  const acneP = k === "face" ? res.scores.acne : null;
+  const acneP = isFace(k) ? res.scores.acne : null;
   const quick = `<ul class="quick" aria-label="ملخص سريع">
       <li><span>الحساسية</span><b>${esc(res.sens.ar)}</b></li>
-      ${k === "face" ? `<li><span>قابلية الحبوب</span><b>${acneP == null ? "نحتاج معلومات أكثر" : esc(lvl(acneP))}</b></li>` : ""}</ul>`;
-  const method = E.method(k);
+      ${isFace(k) ? `<li><span>قابلية الحبوب</span><b>${acneP == null ? "نحتاج معلومات أكثر" : esc(lvl(acneP))}</b></li>` : ""}
+      ${k === "face" ? `<li><span>التصبغات</span><b>${mark(res.scores.pigment)}</b></li><li><span>الخطوط أثناء الراحة</span><b>${mark(res.scores.lines)}</b></li>` : ""}</ul>`;
+  const method = full ? E.method(k) : {};
   const pr = k === "face" ? E.assessPores(S.face.p) : null;
   return `<section class="band dark rtop" aria-labelledby="h-res"><div class="wrap">
     <a class="backlink" href="#home">→ الرئيسية</a>
-    <h1 class="kick" id="h-res" tabindex="-1">نتيجة تحليل بشرتك · ${m.short}</h1>
+    <h1 class="kick" id="h-res" tabindex="-1">${k === "body" ? "نتيجة تحليل بشرتك · الجسم" : `نتيجة ${m.ar}`}</h1>
     <p class="show">${I("info")}ورِّ هذي الشاشة لموظف خدمة العملاء، وهو يساعدك تختار المنتج المناسب.</p>
     ${k === "face" ? `<div class="duo"><div class="rb"><p class="lbl">1. نوع البشرة والدهون</p><h2>${esc(t.ar)}</h2><span class="en" translate="no">${esc(t.en)}</span>
       <ul class="chips">${chips.join("")}</ul><p class="x">${esc(t.x)}</p></div>
@@ -325,16 +353,20 @@ function renderResult(k) {
     : `<h2>${esc(t.ar)}</h2><span class="en" translate="no">${esc(t.en)}</span>
     <ul class="chips">${chips.join("")}</ul>
     <p class="x">${esc(t.x)}</p>${quick}`}
-    <p class="estimate">الأرقام في التفاصيل تقديرات من إجاباتك على الأسئلة، مو قياسات مختبر أو جهاز. وهذا التقييم مو تشخيص طبي.</p>
+    ${full ? "" : `<div class="upgrade"><p><b>تبي نتيجة أدق؟</b> التحليل التفصيلي يضيف المسام والتصبغات والخطوط، ويتأكد أكثر من الحساسية. إجاباتك محفوظة وما نعيد عليك نفس الأسئلة.</p><button type="button" class="btn" data-act="upgrade">${S.face.done && complete("face") ? "اعرض النتيجة التفصيلية" : `كمّل للتحليل التفصيلي (${totalAll("face") - totalAll("quick")} سؤال)`}</button></div>`}
+    <p class="estimate">${full ? "الأرقام في التفاصيل" : "هذي النتيجة"} تقديرات من إجاباتك على الأسئلة، مو قياسات مختبر أو جهاز. وهذا التقييم مو تشخيص طبي.</p>
   </div></section>
   <section class="band"><div class="wrap">
-  <details class="more"><summary><span>عرض التفاصيل</span><small>النسب، كل منطقة، الثقة، ونصائح العناية</small></summary><div class="dash">
+  <details class="more"><summary><span>عرض التفاصيل</span><small>${full ? "النسب، كل منطقة، الثقة، ونصائح العناية" : "الملاحظات، الثقة، ونصائح العناية"}</small></summary><div class="dash">
     ${k === "face" ? `<div class="part" id="part1"><h2>1. تحليل نوع البشرة والدهون</h2><p>Skin Type &amp; Oiliness Analysis</p></div>` : ""}
-    <div class="panel"><h3>${I("shine")}المؤشرات</h3><p class="note">كل مؤشر مستقل عن الثاني، فما يلزم مجموعها يكون 100%. مثلاً ممكن بشرتك تكون دهنية وناقصها ماء بنفس الوقت.</p>${indicators(k, res)}</div>
+    ${full ? `<div class="panel"><h3>${I("shine")}المؤشرات</h3><p class="note">كل مؤشر مستقل عن الثاني، فما يلزم مجموعها يكون 100%. مثلاً ممكن بشرتك تكون دهنية وناقصها ماء بنفس الوقت.</p>${indicators(k, res)}</div>
     <div class="panel"><h3>${I("target")}حسب المنطقة</h3><p class="note">${k === "face" ? "كل منطقة من وجهك لحالها. الأسئلة ما فرّقت بين الخد اليمين واليسار، فلهم نفس التقدير. الحساسية تقدير عام للوجه كله." : "كل منطقة من جسمك لحالها، لأن حالة الجلد تختلف من مكان لمكان. ما نعطي نسبة لمنطقة ما عندنا عنها إجابة."}</p>
-      <div class="regwrap"><div class="regmap">${mapOf(k, res)}${legend(k)}</div><div class="regs">${res.regions.map(r => regionCard(k, r, res)).join("")}</div></div></div>
+      <div class="regwrap"><div class="regmap">${mapOf(k, res)}${legend(k)}</div><div class="regs">${res.regions.map(r => regionCard(k, r, res)).join("")}</div></div></div>` : ""}
+    ${k === "face" ? concernPanel(res) : ""}
     <div class="panel half"><h3>${I("alert")}أهم الملاحظات</h3><ul class="list">${res.concerns.map(c => `<li>${esc(c)}</li>`).join("")}</ul>
       <p class="note" style="margin-top:10px"><b>الحساسية:</b> ${esc(res.sens.text)} وتذكّر إن الحساسية ممكن تكون مع أي نوع بشرة.</p>
+      ${(res.notes || []).length ? `<ul class="list">${res.notes.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : ""}
+      ${res.ageNote ? `<p class="note"><b>حسب عمرك:</b> ${esc(res.ageNote)}</p>` : ""}
       ${res.contradictions.length ? `<div class="contra"><b>لاحظنا تعارض في إجاباتك:</b><ul class="list">${res.contradictions.map(c => `<li>${esc(c.ar)}</li>`).join("")}</ul>عشان كذا خفّضنا الثقة. جرّب تعدّل إجاباتك على أساس حالتك المعتادة.</div>` : ""}</div>
     <div class="panel half"><h3>${I("check")}مستوى الثقة في النتيجة</h3><p class="confv">${res.confidence.pct}% <small style="font-size:.5em">${res.confidence.ar}</small></p>
       <div class="meter" aria-hidden="true"><i style="width:${res.confidence.pct}%"></i></div>
@@ -351,11 +383,13 @@ function renderResult(k) {
           <li>النسبة = مجموع (الوزن × الدرجة) ÷ مجموع الأوزان للأسئلة اللي تخص المؤشر.</li>
           <li>المؤشرات مستقلة، فما يلزم مجموعها 100%.</li>
           <li>الجفاف (نقص الدهون) غير نقص الماء، ولكل واحد أسئلته.</li>
-          <li>ما نقول إن عندك حساسية من إجابة وحدة. نحتاج ${k === "face" ? "إجابتين" : "3 إجابات"} على الأقل تدل عليها.</li>
+          <li>ما نقول إن عندك حساسية من إجابة وحدة. نحتاج ${isFace(k) ? "إجابتين" : "3 إجابات"} على الأقل تدل عليها${k === "face" ? "، إلا إذا قلت إن طبيب شخّصك من قبل" : ""}.</li>
           <li>(ما أدري) ما تنحسب لك ولا عليك، بس تقلل الثقة.</li>
           <li>ما نعطي نسبة لمنطقة ما عندنا عنها إجابات كافية.</li>
           <li>إذا لقينا إجابات متعارضة نخفّض الثقة، وإذا كثرت نعطيك (نتيجة غير مؤكدة) بدل ما نخمّن.</li>
           <li>هذي طريقة تقديرية مبنية على أسئلة، وليست مثبتة طبياً.</li>
+          ${isFace(k) ? `<li>العمر والتصبغات والخطوط ما تدخل في حساب نوع البشرة. العمر نستخدمه للملاحظات والنصائح بس.</li>` : ""}
+          ${full ? "" : `<li>التحليل السريع يحدد النوع من سؤالين أساسيين: إحساس وجهك بعد الغسيل، وشكل منطقة الأنف والجبهة والذقن. عشان كذا ثقته ما تتعدى 70%.</li>`}
           ${k === "face" ? `<li><b>المسام لها حساب مستقل:</b> أسئلة المسام الأربعة ما تدخل في نوع البشرة، وأسئلة نوع البشرة ما تدخل في المسام.</li>
           <li>النقاط الصغيرة داخل مسام الأنف (رؤوس سوداء أو خيوط دهنية) ما نحسبها كمسام واسعة.</li>
           <li>وصف منطقة T بأنها جافة أو مشدودة ما نحسبه في حجم المسام، لأنه وصف لسطح البشرة.</li>
@@ -367,8 +401,8 @@ function renderResult(k) {
   </div></details>
     <div class="acts endacts">
       <a class="btn" href="#${k}" data-act="edit" data-k="${k}">عدّل إجاباتك</a>
-      <button type="button" class="btn ghost" data-act="restart" data-k="${k}">أعد اختبار ${m.short}</button>
-      <a class="btn ghost" href="#${S[other].done && complete(other) ? other + "-result" : other}">${S[other].done && complete(other) ? `اعرض نتيجة ${META[other].short}` : `سوّ اختبار ${META[other].short}`}</a>
+      <button type="button" class="btn ghost" data-act="restart" data-k="${k}">أعد ${isFace(k) ? "التحليل" : "اختبار الجسم"}</button>
+      <a class="btn ghost" href="#${S[other].done && complete(other) ? other + "-result" : other}">${S[other].done && complete(other) ? `اعرض نتيجة ${isFace(other) ? "الوجه" : "الجسم"}` : `سوّ اختبار ${isFace(other) ? "الوجه" : "الجسم"}`}</a>
     </div>
   </div></section>`;
 }
@@ -384,17 +418,18 @@ const TYPES = [
 $("#typeGrid").innerHTML = TYPES.map(([n, en, x, signs, sw]) => `<article class="card"><svg class="sw" viewBox="0 0 160 90" aria-hidden="true">${sw}</svg><h3>${n}</h3><span class="en" translate="no">${en}</span><p>${x}</p><ul>${signs.map(s => `<li>${s}</li>`).join("")}</ul></article>`).join("");
 
 /* ---------------- routing ---------------- */
-const VIEWS = ["home", "face", "body", "face-result", "body-result"];
+const VIEWS = ["home", "quick", "face", "body", "quick-result", "face-result", "body-result"];
 let current = null;
 function route() {
   const h = (location.hash || "#home").slice(1);
   let v = VIEWS.includes(h) ? h : "home";
   if (h === "camera" || h === "camera-result") { location.replace("#home"); return; }   // old camera links (camera removed)
-  if (v === "face-result" || v === "body-result") { const k = v.split("-")[0]; if (!complete(k) || !S[k].done) { location.replace("#" + k); return; } }
+  if (v.endsWith("-result")) { const k = v.split("-")[0]; if (!complete(k) || !S[k].done) { location.replace("#" + k); return; } }
   const view = $("#view");
-  view.innerHTML = v === "home" ? renderHome() : v === "face" || v === "body" ? renderQuiz(v) : renderResult(v.split("-")[0]);
+  view.innerHTML = v === "home" ? renderHome() : !v.endsWith("-result") ? renderQuiz(v) : renderResult(v.split("-")[0]);
   $("#homeMore").hidden = v !== "home";
-  document.querySelectorAll("[data-nav]").forEach(a => { const on = a.dataset.nav === (h === "tissue" ? "tissue" : v.split("-")[0]); on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); });
+  const sec = h === "tissue" ? "tissue" : v.split("-")[0].replace("quick", "face");
+  document.querySelectorAll("[data-nav]").forEach(a => { const on = a.dataset.nav === sec; on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); });
   if (h === "tissue" || h === "types") document.getElementById(h).scrollIntoView();
   else if (current !== null) { window.scrollTo(0, 0); view.querySelector("h1")?.focus({ preventScroll: true }); }
   current = v;
@@ -402,12 +437,12 @@ function route() {
 window.addEventListener("hashchange", route);
 
 /* ---------------- events ---------------- */
-const quizKey = () => current === "face" || current === "body" ? current : null;
+const quizKey = () => FLOWS[current] ? current : null;
 function finish(k) { S[k].done = true; save(); location.hash = `${k}-result`; }
 document.addEventListener("change", e => {
   const k = quizKey(); if (!k || e.target.name !== "q") return;
   const st = stepInfo(k), v = +e.target.value;
-  if (st.kind === "main") S[k].a[st.i] = v; else if (st.kind === "pore") S.face.p[st.i] = v; else S[k].o[st.i] = v;
+  if (st.kind === "main") S[k].a[st.i] = v; else if (st.kind === "pore") S[k].p[st.i] = v; else S[k].o[st.i] = v;
   undo = null; save();
   $("#mapfig").innerHTML = mapBlock(k);
   const n = answeredAll(k), T = totalAll(k);
@@ -420,10 +455,14 @@ document.addEventListener("submit", e => {
   e.preventDefault();
   const k = quizKey(), st = stepInfo(k), s = S[k];
   if (st.val == null) { $("#err").textContent = st.kind === "opt" ? "اختر إجابة أو اضغط تخطي." : "اختر إجابة عشان تكمل."; $("#qBox input")?.focus(); return; }
-  if (k === "face" && s.c >= FLOW.length - 1) {
-    const miss = FLOW.findIndex(([src, i]) => s[src][i] == null);
-    if (miss > -1) { s.c = miss; save(); refreshQuiz(k, true); $("#err").textContent = "فيه سؤال ما جاوبت عليه، جاوبه عشان تطلع النتيجة."; return; }
-    return finish(k);
+  if (isFace(k)) {
+    s.c = nextStep(k);
+    if (s.c >= FLOWS[k].length) {
+      const miss = firstMissing(k);
+      if (miss === -1) { s.c = FLOWS[k].length - 1; return finish(k); }
+      s.c = miss; save(); refreshQuiz(k, true); $("#err").textContent = "فيه سؤال ما جاوبت عليه، جاوبه عشان تطلع النتيجة."; return;
+    }
+    dir = 1; save(); refreshQuiz(k, true); return;
   }
   if (k === "body" && st.kind === "opt" && st.i === E.BODY_OPT.length - 1) return finish(k);
   s.c++; dir = 1; save(); refreshQuiz(k, true);
@@ -434,10 +473,16 @@ document.addEventListener("click", async e => {
   if (act === "jump") { e.preventDefault(); document.getElementById(b.dataset.to)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); return; }
   if (act === "back") { const s = S[k]; if (s.c > 0) { s.c--; dir = -1; save(); refreshQuiz(k, true); } }
   else if (act === "skip") { const s = S[k], st = stepInfo(k); s.o[st.i] = undefined; if (st.i === E.BODY_OPT.length - 1) finish(k); else { s.c++; dir = 1; save(); refreshQuiz(k, true); } }
-  else if (act === "gopores") { S.face.c = Math.max(0, FLOW.findIndex(([src, i]) => S.face[src][i] == null)); save(); location.hash = "face"; }
+  else if (act === "gopores") { S.face.up = false; S.face.c = FLOWS.face.findIndex(([src]) => src === "p"); save(); location.hash = "face"; }
+  else if (act === "upgrade") {
+    if (S.face.done && complete("face")) { location.hash = "face-result"; return; }
+    // carry the quick answers over, keep anything already answered in the detailed form
+    FLOWS.quick.forEach(([src, i]) => { S.face[src][i] = S.quick[src][i]; });
+    S.face.up = true; S.face.c = Math.max(0, firstMissing("face")); save(); location.hash = "face";
+  }
   else if (act === "optyes") { S.body.c = OPT_START + 1; dir = 1; save(); refreshQuiz("body", true); }
   else if (act === "finish") {
-    const miss = QS.body.findIndex((_, i) => S.body.a[i] == null);
+    const miss = firstMissing("body");
     if (miss > -1) { S.body.c = miss; save(); refreshQuiz("body", true); $("#err").textContent = "فيه سؤال ما جاوبت عليه، جاوبه عشان تطلع النتيجة."; return; }
     finish("body");
   }
@@ -446,7 +491,7 @@ document.addEventListener("click", async e => {
     if (location.hash === "#" + k) route(); else location.hash = k;
   }
   else if (act === "undo" && undo) { const u = undo; undo = null; S[u.k] = u.prev; save(); const to = u.prev.done && complete(u.k) ? `${u.k}-result` : u.k; if (location.hash === "#" + to) route(); else location.hash = to; }
-  else if (act === "edit") { S[k].c = 0; save(); }
+  else if (act === "edit") { S[k].c = 0; if (isFace(k)) S[k].up = false; save(); }
   else if (act === "goopt") { S.body.c = OPT_START + 1 + (+b.dataset.i); save(); location.hash = "body"; }
 
 });

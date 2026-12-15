@@ -1,6 +1,6 @@
 # NMA Skin Type Assessment — Technical Documentation
 
-Version: v2 · December 2026 · Arabic RTL · mobile-first · no build step (plain HTML/CSS/JS)
+Version: v3 · December 2026 · Arabic RTL · mobile-first · no build step (plain HTML/CSS/JS)
 
 > **What this site is for:** a customer in an NMA branch scans one QR code, answers a short questionnaire
 > about their face or body, and shows the result screen to a customer-service employee, who then picks
@@ -24,7 +24,7 @@ Version: v2 · December 2026 · Arabic RTL · mobile-first · no build step (pla
 ## 2. Files
 ```
 index.html        page shell, all CSS (design tokens in :root), static sections, meta/OG tags
-app.js            hash router (#home #face #body #face-result #body-result), UI, result screens
+app.js            hash router (#home #quick #face #body + their -result views), UI, result screens
 engine.js         questionnaire data (exact Arabic text) + scoring engines (face, pores, body) + care tips
 icons.js / icons/ 20 custom icons (window.nmaIcon); some (camera, shine…) are now unused but harmless
 fonts/            IBM Plex Sans Arabic 400–700 + Noto Kufi Arabic 500/700 (woff2, OFL licence files included)
@@ -36,7 +36,7 @@ favicon.svg, apple-touch-icon.png, og-image.jpg
 - Any static host (Netlify / Cloudflare Pages for the demo; a company subdomain such as `skin.nma.com.sa` for launch). Upload the folder as-is.
 - **Before printing QR codes:** set the final domain and make `og:image` in `index.html` an absolute URL (WhatsApp ignores relative ones).
 - QR target: the site root (`index.html`), which shows the two choices: face or body.
-- Answers are stored only in `localStorage["nma-assess-v1"]` on the customer's own phone. No network calls.
+- Answers are stored only in `localStorage["nma-assess-v3"]` on the customer's own phone. No network calls.
 
 ---
 
@@ -68,7 +68,34 @@ Single dimension (pore visibility) with per-region scores. "Dots inside the pore
 
 ---
 
-### 3a. Short merged face form (v2.1)
+### 3.0 Quick and detailed face forms (v3, requested by management)
+| | Quick «التحليل السريع» `#quick` | Detailed «التحليل التفصيلي» `#face` |
+|---|---|---|
+| Questions | 5: c1 → f1 → p6 → f5 → f9 | 16: c1 → f1 → f3 → f8 → f6 → p6 → p1 → p2 → p3 → f5 → s2 → g1 → l1 → f7 → f9 → s1 |
+| Result | type, sensitivity hint, acne | type, T-zone pores, sensitivity, acne, pigmentation, lines |
+| Confidence | starts at 70% | up to 95% |
+
+- **New questions:** c1 age range, s2 pimple shape, s1 diagnosed eczema/rosacea/contact allergy, l1 lines at rest, g1 pigmentation. f7 and f9 were reworded. None of them feeds the skin type.
+- **Age** only drives notes and care tips (e.g. no retinol tip for under 20s).
+- **f7 "pimples only"** is not a sensitivity signal: it shows a note about purging or clogged pores.
+- **s2 large oily pimples** do not feed `oil` (acne ≠ oily).
+- **s1 diagnosed** is the only single answer that flags sensitivity. The diagnosis is never named on the result screen.
+- Two faint signals with a weighted score under 40% are "إشارات خفيفة", not a flag.
+- **Quick type** (`assessQuick`): p6 is read as T-zone oil/dry evidence, only in this form. One contradiction gives "نتيجة غير مؤكدة". One sensitivity signal shows "محتملة، تحتاج تأكيد".
+- **Upgrade:** the quick result can continue to the detailed form; answers carry over and only the 11 remaining questions are asked.
+- **Retinol tip:** only with lines, age ≥ 20 and no sensitivity flag, always with the pregnancy/breastfeeding warning.
+
+Simulation (`tools/sim.js`, 50,000 customers; **not real-world accuracy**, see the note in 3a):
+
+| Answer consistency | Type: detailed | Type: quick (of which "between two types") | Sensitivity: v1 form → detailed | Wrongly flagged sensitive: v1 → detailed |
+|---|---|---|---|---|
+| 90% | 98.7% | 93.4% (12.8%) | 95.4% → 98.3% | 0.5% → 0.5% |
+| 80% | 94.1% | 84.5% (18.3%) | 87.9% → 91.4% | 5.6% → 6.6% |
+| 70% | 83.3% | 78.2% (31.1%) | 80.8% → 85.1% | 9.3% → 11.0% |
+
+"Type" counts a "between two types" result as correct when the true type is one of the two.
+
+### 3a. Short merged face form (v2.1, history: v3 builds on it)
 The face test is now **one flow of 11 questions** instead of 9 + a pore intro + 6 (15).
 Question and answer texts are unchanged; only the selection and order changed.
 
@@ -102,7 +129,7 @@ Automated in Chromium at 375 px phone width (Playwright):
 | Test | Result |
 |---|---|
 | Every view (home, face, body, tissue, old `#camera` link) | No horizontal overflow; `#camera` redirects to home |
-| Face questionnaire end-to-end (11 screens, merged), two answer patterns | Result shows type + pores on top, sensitivity + acne line, details collapsed |
+| Detailed face form (16 screens), quick form (5 screens), upgrade quick → detailed (11 more) | Right result on top, details collapsed |
 | Body questionnaire end-to-end | Result shows type + sensitivity line, no duplicate sensitivity chip |
 | Result page height | ~1,500 px closed vs ~8,900 px before |
 | Console errors | None |
@@ -110,7 +137,10 @@ Automated in Chromium at 375 px phone width (Playwright):
 | Fonts | All 6 faces load from `fonts/` |
 | Dark mode home | Renders correctly |
 
-The scoring engine (`engine.js`) was not changed in v2, so the v1 engine scenarios still apply
+v3 was checked in desktop Chrome at 375, 320 and 1200 px with a Node port of the smoke test. `tools/smoke_test.py` has the same
+checks but has not been run since the v3 edit (no Python on that machine).
+
+Engine scenarios worth re-checking by hand after a scoring change
 (oily+small pores, oily+prominent pores, combination, dry+sensitivity, conflicting, acne-only, body regions).
 
 **Not tested yet (do before launch):** a real iPhone (Safari) and a real Android phone, and 3–5 real customers timed

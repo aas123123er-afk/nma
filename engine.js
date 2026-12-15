@@ -114,9 +114,11 @@ const FACE_Q_ALL = [
     { t: "خدودي دهنية مثل باقي وجهي.", v: { oil: 1 }, only: ["combo", "oil"], r: [[ALL, { oil: 1, dry: 0 }, 1]] },
     { t: "خدودي عادية أو جافة وأنفي وجبهتي دهنية.", v: { combo: 1, oil: .5, dry: .3 }, only: ["combo", "oil", "dry"], r: [[T2, { oil: 1, dry: 0 }, 1], [CH, { oil: 0, dry: .5 }, 1]] },
     { t: "كل وجهي نفس الحالة تقريباً.", v: { normal: .5 }, only: ["combo", "normal"] } ] },
- { id: "f7", t: "هل بعض الكريمات أو الغسولات تسبب لك حكة أو احمرار؟",
+ // f7 + f9: wording revised at management's request (Dec 2026). Pimples alone after a new product are NOT a
+ // sensitivity signal (may be purging or clogged pores), so that answer only adds a note.
+ { id: "f7", t: "هل بعض الكريمات أو الغسولات أو المنتجات الجديدة تسبب لك حكة أو احمرار أو حبوب؟",
    w: { sens: 1 },
-   o: [ { t: "نعم، كثير.", v: { sens: 1 } }, { t: "لا، نادراً.", v: {} }, { t: "أحياناً.", v: { sens: .5 } }, { t: "ما أدري.", unknown: true } ] },
+   o: [ { t: "نعم، حكة أو احمرار بشكل متكرر.", v: { sens: 1 } }, { t: "لا، نادراً.", v: {} }, { t: "أحياناً حكة أو احمرار، حسب المنتج.", v: { sens: .5 } }, { t: "حبوب بس، بدون حكة أو احمرار.", v: {}, only: [], note: "purge" }, { t: "ما أدري.", unknown: true } ] },
  { id: "f8", t: "لما تطلع في الشمس والحر، وش يصير لوجهك؟",
    w: { oil: .8, dry: .4, combo: .8, normal: .6, dehyd: .8 },
    o: [
@@ -124,15 +126,34 @@ const FACE_Q_ALL = [
     { t: "يصير دهني ويلمع كثير.", v: { oil: 1 }, r: [[ALL, { oil: 1, dry: 0 }, .8]] },
     { t: "أنفي وجبهتي يصيرون دهنيين أكثر.", v: { combo: 1, oil: .5 }, r: [[T2, { oil: 1, dry: 0 }, .8]] },
     { t: "ما يتغير كثير.", v: { normal: .7 }, r: [[ALL, { oil: 0, dry: 0 }, .4]] } ] },
- { id: "f9", t: "هل تحس أن بشرتك تتأثر بسرعة من العطور أو المنتجات الجديدة؟",
+ { id: "f9", t: "هل تعاني من احمرار أو تحسس متكرر بسبب الحرارة أو العطور أو الأطعمة الحارة؟",
    w: { sens: 1 },
-   o: [ { t: "نعم، تتحسس بسرعة.", v: { sens: 1 } }, { t: "لا، غالباً ما تتأثر.", v: {} }, { t: "أحياناً حسب المنتج.", v: { sens: .5 } }, { t: "ما أعرف.", unknown: true } ] }
+   o: [ { t: "نعم، من أكثر من سبب.", v: { sens: 1 } }, { t: "لا، نادراً.", v: {} }, { t: "نعم، من سبب واحد بس.", v: { sens: .5 }, note: "trigger" }, { t: "تطلع لي حبوب صغيرة مع الشمس أو الحر.", v: { sens: .5 }, note: "heat" }, { t: "ما أعرف.", unknown: true } ] },
+
+ /* Added at management's request (Dec 2026). None of these feeds the skin type. */
+ // Age: context for notes and care tips only, never scored.
+ { id: "c1", t: "كم عمرك؟", w: {},
+   o: [ { t: "أقل من 20 سنة.", age: "teen" }, { t: "من 20 إلى 29 سنة.", age: "20s" }, { t: "من 30 إلى 39 سنة.", age: "30s" }, { t: "40 سنة أو أكثر.", age: "40s" } ] },
+ // Small clustered pimples = one sensitivity signal. Large ones = not sensitivity; they never feed "oil" (acne ≠ oily).
+ { id: "s2", t: "إذا طلعت لك حبوب، كيف تكون في العادة؟",
+   w: { sens: .5 },
+   o: [ { t: "كبيرة ومتفرقة وداخلها دهون.", v: {}, note: "bigAcne" }, { t: "صغيرة ومتقاربة، وأحياناً معها احمرار.", v: { sens: .6 }, note: "smallAcne" }, { t: "خليط من الاثنين.", v: { sens: .3 } }, { t: "ما تطلع لي حبوب غالباً.", only: [] }, { t: "ما أدري.", unknown: true } ] },
+ // "No diagnosis" is not evidence against sensitivity, so it counts for nothing.
+ { id: "s1", t: "هل سبق تشخيصك بإكزيما أو وردية أو حساسية تلامسية؟",
+   w: { sens: 1 },
+   o: [ { t: "نعم، شخّصني طبيب.", v: { sens: 1 }, note: "diagnosed" }, { t: "لا.", only: [] }, { t: "عندي أعراض مشابهة، لكن ما تشخّصت.", v: { sens: .5 }, note: "symptoms" } ] },
+ { id: "l1", t: "هل تظهر لديك خطوط في الوجه أثناء الراحة؟", h: "يعني ووجهك مرتاح، بدون ابتسامة أو رفع حواجب. اختر إجابة وحدة.",
+   w: { lines: 1 },
+   o: [ { t: "نعم، واضحة.", v: { lines: 1 } }, { t: "خطوط خفيفة أشوفها عن قرب.", v: { lines: .5 } }, { t: "لا، تظهر بس مع تعابير الوجه أو ما تظهر.", v: {} }, { t: "ما انتبهت.", unknown: true } ] },
+ { id: "g1", t: "هل لديك كلف أو نمش أو بقع داكنة أو لون بشرة غير موحد؟",
+   w: { pigment: 1 },
+   o: [ { t: "نعم، واضحة.", v: { pigment: 1 } }, { t: "خفيفة أو في أماكن قليلة.", v: { pigment: .5 } }, { t: "لا.", v: {} }, { t: "ما انتبهت.", unknown: true } ] }
 ];
 
-/* v2 short form (Dec 2026): 7 of the 9 original face questions, text unchanged.
+/* v2 short form (Dec 2026): 7 of the 9 original face questions + 5 added in v3 (c1 s2 l1 g1 s1).
    Dropped as redundant: f2 (on waking ≈ f1) and f4 (moisturiser).
    Chosen by simulation against the full form: see README §3a. */
-const FACE_IDS = ["f1", "f3", "f6", "f8", "f5", "f7", "f9"];
+const FACE_IDS = ["f1", "f3", "f6", "f8", "f5", "f7", "f9", "c1", "s2", "l1", "g1", "s1"];
 const FACE_Q = FACE_IDS.map(id => FACE_Q_ALL.find(q => q.id === id));
 const fa = (a, id) => a[FACE_IDS.indexOf(id)];
 
@@ -158,13 +179,17 @@ const FACE_CONTRA = [
    ar: "قلت إن خدودك جافة، وقبلها قلت إن وجهك كله دهني." }
 ];
 
-function sensFrom(G, qids, kind) {
+function sensFrom(G, kind, diagnosed) {
   // Count independent signals; never flag from one isolated answer.
+  // Only exception: a doctor's diagnosis (s1), which is not a guess from symptoms.
   const e = G.sens;
   if (!e) return { level: "unknown", flag: false, pct: null, n: 0, ar: "نحتاج معلومات أكثر", text: "ما جاوبت على أسئلة الحساسية بإجابة واضحة." };
   const n = e.qs.size, pct = pctOf(e), strong = e.pts.filter(([v]) => v >= 1).length, some = e.pts.filter(([v]) => v >= .4).length;
+  if (diagnosed) return { level: "clear", flag: true, pct, n, ar: "مؤشرات واضحة", text: "قلت إن طبيب شخّصك بحالة جلدية من قبل، فتعامل مع بشرتك كبشرة حساسة." };
   const need = kind === "body" ? 3 : 2;
   if (some === 0) return { level: "none", flag: false, pct, n, ar: "ما فيه مؤشرات", text: "إجاباتك ما فيها علامات تحسس." };
+  // Four face questions speak about sensitivity: two faint signals against clear "no" answers are not enough.
+  if (kind === "face" && some >= 2 && pct < 40) return { level: "faint", flag: false, pct, n, ar: "إشارات خفيفة", text: "فيه إشارات خفيفة، بس باقي إجاباتك ما تدل على بشرة حساسة." };
   if (some >= need && strong >= 1) return { level: "clear", flag: true, pct, n, ar: "مؤشرات واضحة", text: "أكثر من إجابة تقول إن بشرتك تتأثر بسهولة." };
   if (some >= 2) return { level: "possible", flag: true, pct, n, ar: "مؤشرات محتملة", text: "فيه أكثر من علامة خفيفة إن بشرتك ممكن تتحسس." };
   return { level: "single", flag: false, pct, n, ar: "إشارة وحدة بس", text: "فيه إجابة وحدة بس تدل على تحسس، وهذا ما يكفي عشان نقول إن بشرتك حساسة." };
@@ -176,27 +201,67 @@ function confidenceOf(start, reasons, contradictions) {
   return { pct, level: pct >= 75 ? "high" : pct >= 50 ? "mid" : "low", ar: pct >= 75 ? "عالية" : pct >= 50 ? "متوسطة" : "منخفضة", reasons };
 }
 
-function assessFace(answers) {
-  const a = answers || [];
-  const { G, R, unknown, answered } = collect(FACE_Q, a);
-  const complete = FACE_Q.every((_, i) => a[i] != null);
+/* Quick form: 5 questions (management's choice, Dec 2026). p6 describes the T-zone surface, so here (and only here)
+   it is read as oil/dry evidence. An oily T-zone fits both oily and combination skin; f1 decides between them. */
+const TZ_OILY = { v: { oil: .6, combo: 1 } };
+const QUICK_TZ = { id: "p6", w: { oil: 1, dry: 1, combo: 1, normal: 1 }, o: [TZ_OILY, TZ_OILY, { v: { normal: 1 } }, { v: { dry: 1 } }] };
+const QUICK_FLOW = ["c1", "f1", "p6", "f5", "f9"];
+const QUICK_CONTRA = [
+ { id: "QC1", test: (a, p) => pa(p, "p6") === 3 && (fa(a, "f1") === 1 || fa(a, "f1") === 2),
+   ar: "قلت إن وجهك أو أنفك وجبهتك دهنية بعد الغسيل، وبعدها قلت إن نفس المنطقة جافة أو مشدودة." }
+];
+const QUICK_MAX_CONF = 70;   // a clear quick result starts here, then loses points like the detailed form
+
+/* Short explanations triggered by specific answers (o.note). They never change a score. */
+const FACE_NOTES = {
+ purge: "قلت إن المنتجات الجديدة تطلع لك حبوب بدون حكة أو احمرار، وهذا لحاله ما نحسبه حساسية. ممكن تكون حبوب تطهير (Purging) إذا المنتج فيه مادة فعّالة مثل الريتنول أو الأحماض، وممكن يكون المنتج يسد المسام. إذا طوّلت أكثر من 6 أسابيع تقريباً أو زادت، وقّف المنتج.",
+ trigger: "التحسس عندك من سبب واحد بس، فممكن بشرتك مو حساسة بشكل عام. حاول تتجنب السبب نفسه.",
+ heat: "الحبوب الصغيرة مع الشمس أو الحر ممكن تكون بسبب الحرارة والعرق، مو بسبب المنتج اللي تستخدمه.",
+ bigAcne: "وصفت حبوبك بأنها كبيرة ومتفرقة وداخلها دهون. هذا الشكل ما يدل على حساسية.",
+ smallAcne: "الحبوب الصغيرة المتقاربة مع احمرار ممكن تكون علامة تحسس، فحسبناها إشارة وحدة مع باقي إجاباتك.",
+ diagnosed: "بما إن عندك تشخيص سابق، اسأل طبيبك قبل أي منتج فيه مادة فعّالة مثل الريتنول أو الأحماض.",
+ symptoms: "إذا الأعراض تتكرر عليك، الأفضل تراجع طبيب جلدية عشان يتأكد منها."
+};
+const AGE_NOTES = {
+ teen: "في سن المراهقة تزيد الدهون والحبوب غالباً، وهذا شي شائع.",
+ "20s": "في هذا العمر تنتشر كل أنواع البشرة، فالنتيجة تعتمد على إجاباتك.",
+ "30s": "في هذا العمر تنتشر كل أنواع البشرة، فالنتيجة تعتمد على إجاباتك. واقي الشمس يومياً يأخر ظهور الخطوط والتصبغات.",
+ "40s": "بعد الأربعين تميل البشرة غالباً للجفاف وتبان علامات التقدم بالعمر، وهذا طبيعي. الترطيب يصير أهم."
+};
+
+const assessFace = answers => analyseFace(FACE_Q, answers || [], answers || [], FACE_CONTRA, false);
+/* a, p = the same sparse arrays the detailed form uses (indexed by FACE_IDS / PORE_IDS) */
+function assessQuick(a, p) {
+  a = a || []; p = p || [];
+  const qs = QUICK_FLOW.map(id => id === "p6" ? QUICK_TZ : FACE_Q[FACE_IDS.indexOf(id)]);
+  return analyseFace(qs, QUICK_FLOW.map(id => id === "p6" ? pa(p, id) : fa(a, id)), a, QUICK_CONTRA, true, p);
+}
+
+/* qs + ans: questions and their answers in step; a: answers indexed by FACE_IDS, for the rules */
+function analyseFace(qs, ans, a, rules, quick, p) {
+  const { G, R, unknown, answered } = collect(qs, ans);
+  const complete = qs.every((_, i) => ans[i] != null);
+  const picked = qs.map((q, i) => ans[i] == null ? null : q.o[ans[i]]).filter(Boolean);
+  const noteKeys = picked.map(o => o.note).filter(Boolean);
+  const age = (picked.find(o => o.age) || {}).age || null;
   const P = d => pctOf(G[d]);
-  const s = { oil: P("oil"), dry: P("dry"), combo: P("combo"), normal: P("normal"), dehyd: pctOf(G.dehyd, 1.5), acne: P("acne"), sens: P("sens") };
+  const s = { oil: P("oil"), dry: P("dry"), combo: P("combo"), normal: P("normal"), dehyd: pctOf(G.dehyd, 1.5), acne: P("acne"), sens: P("sens"), lines: P("lines"), pigment: P("pigment") };
   s.hyd = s.dry == null && s.dehyd == null ? null : Math.max(s.dry || 0, s.dehyd || 0);
   const ev = {}; for (const d in G) ev[d] = G[d].qs.size;
 
-  const contra = complete ? FACE_CONTRA.filter(c => c.test(a)).map(c => ({ id: c.id, ar: c.ar })) : [];
-  const sens = sensFrom(G, ["f7", "f9"], "face");
+  const contra = complete ? rules.filter(c => c.test(a, p)).map(c => ({ id: c.id, ar: c.ar })) : [];
+  const sens = sensFrom(G, "face", noteKeys.includes("diagnosed"));
+  if (quick && sens.level === "single") { sens.ar = "محتملة، تحتاج تأكيد"; sens.text = "فيه إشارة تحسس من سؤال واحد، وهذا ما يكفي للتأكيد. التحليل التفصيلي يسأل عنها أكثر."; }
 
   // main type
   const cands = ["oily", "dry", "combo", "normal"].map(k => [k, s[{ oily: "oil", dry: "dry", combo: "combo", normal: "normal" }[k]] || 0]).sort((x, y) => y[1] - x[1]);
   const [[k1, v1], [k2, v2]] = cands;
   let type, reasons = [], conf = 100;
-  if (unknown) { conf -= 8 * unknown; reasons.push(`فيه ${unknown === 1 ? "سؤال" : "سؤالين"} جاوبت عليه بـ(ما أدري)`); }
+  if (unknown) { conf -= 8 * unknown; reasons.push(`${unknown === 1 ? "سؤال واحد جاوبت عليه" : unknown === 2 ? "سؤالين جاوبت عليهم" : unknown + " أسئلة جاوبت عليها"} بـ(ما أدري)`); }
   if (contra.length) { conf -= 25 * contra.length; reasons.push("فيه إجابات متعارضة"); }
   const conflictedRegions = ALL.filter(k => R[k] && (conflicted(R[k].oil) || conflicted(R[k].dry))).length;
   if (!complete) type = { key: "pending" };
-  else if (contra.length >= 2 || v1 < 40 || (contra.length >= 1 && (v1 - v2 < 10 || conflictedRegions >= 3))) {
+  else if (contra.length >= (quick ? 1 : 2) || v1 < 40 || (contra.length >= 1 && (v1 - v2 < 10 || conflictedRegions >= 3))) {
     type = { key: "uncertain", ar: "نتيجة غير مؤكدة", en: "Uncertain Result", x: "إجاباتك ما تعطي صورة واضحة، فما نبي نعطيك نتيجة غلط. جاوب مرة ثانية على أساس حالتك المعتادة." };
     conf -= 15;
   } else if (v1 - v2 < 10) {
@@ -205,6 +270,8 @@ function assessFace(answers) {
   } else type = { key: k1, ...FACE_TYPES[k1] };
   if (complete && v1 < 50 && type.key !== "uncertain") { conf -= 10; reasons.push("ما فيه نوع واضح بقوة"); }
   if (sens.level === "single") reasons.push("إشارة الحساسية جات من إجابة وحدة");
+
+  if (quick) reasons.push("التحليل السريع أسئلته أقل، فثقته ما تتعدى 70%");
 
   // regions
   const regions = FACE_REGIONS.map(({ k, ar }) => {
@@ -225,10 +292,12 @@ function assessFace(answers) {
     if (s.dry >= 55) concerns.push("جفاف (نقص دهون)");
     if (s.dehyd >= 50) concerns.push(s.oil >= 50 ? "نقص ماء مع إن بشرتك دهنية" : "نقص ماء في البشرة");
     if (s.acne >= 50) concerns.push("قابلية لظهور الحبوب");
+    if (s.pigment >= 50) concerns.push(s.pigment >= 67 ? "تصبغات واضحة" : "تصبغات خفيفة");
+    if (s.lines >= 50) concerns.push(s.lines >= 67 ? "خطوط واضحة أثناء الراحة" : "خطوط رفيعة أثناء الراحة");
     if (sens.flag) concerns.push("مؤشرات حساسية");
     if (!concerns.length) concerns.push("ما فيه مشكلة واضحة، حافظ على روتين بسيط");
   }
-  const r = { kind: "face", complete, answered, total: FACE_Q.length, scores: s, evidence: ev, type, sens, regions, contradictions: contra, concerns, confidence: confidenceOf(conf, reasons, contra.length) };
+  const r = { kind: "face", quick, age, ageNote: AGE_NOTES[age] || "", notes: noteKeys.map(k => FACE_NOTES[k]), complete, answered, total: qs.length, scores: s, evidence: ev, type, sens, regions, contradictions: contra, concerns, confidence: confidenceOf(quick ? conf - (100 - QUICK_MAX_CONF) : conf, reasons, contra.length) };
   r.recs = complete ? faceRecs(r) : null;
   return r;
 }
@@ -334,7 +403,7 @@ function assessBody(answers, optAnswers) {
   const complete = BODY_Q.every((_, i) => a[i] != null);
   const s = { dry: pctOf(G.dry), hyd: pctOf(G.hyd), rough: pctOf(G.rough), sens: pctOf(G.sens), regDry: pctOf(G.regDry), regDiff: pctOf(G.regDiff), sun: pctOf(G.sun) };
   const ev = {}; for (const d in G) ev[d] = G[d].qs.size;
-  const sens = sensFrom(G, null, "body");
+  const sens = sensFrom(G, "body");
   const contra = complete ? BODY_CONTRA.filter(c => c.test(a)).map(c => ({ id: c.id, ar: c.ar })) : [];
 
   const regions = BODY_REGIONS.map(({ k, ar }) => {
@@ -414,7 +483,7 @@ const SPF_HOWTO = [
 ];
 
 function faceRecs(r) {
-  const t = r.type.key === "mixed" ? r.type.a : r.type.key, s = r.scores, sens = r.sens.flag;
+  const t = r.type.key === "mixed" ? r.type.a : r.type.key, s = r.scores, sens = r.sens.flag || (r.quick && r.sens.level === "single");   // quick: one signal is enough to be careful
   const base = { oily: "oily", combo: "combo", dry: "dry", normal: "normal" }[t] || "gentle";
   const routine = [], cats = [], spf = [];
   const ff = sens ? " بدون عطر" : "";
@@ -431,6 +500,11 @@ function faceRecs(r) {
   cats.push({ k: "faceSPF", why: "شمس السعودية قوية طول السنة" });
   if (s.acne >= 50) { routine.push({ when: "المساء، 2 إلى 3 مرات بالأسبوع", t: "منتج فيه ساليسيليك أسيد (BHA) أو نياسيناميد للحبوب. ابدأ بالتدريج." }); cats.push({ k: "faceAcne", why: "يساعد ينظف المسام ويقلل الحبوب" }); }
   else if (s.dehyd >= 50) { routine.push({ when: "قبل المرطب", t: "سيروم ترطيب فيه هيالورونيك أسيد أو جليسرين على بشرة رطبة شوي." }); cats.push({ k: "faceSerum", why: "يرجّع الماء للبشرة، وهذا غير الدهون" }); }
+  if (s.pigment >= 50) routine.push({ when: "الصباح، قبل واقي الشمس", t: sens ? "منتج فيه نياسيناميد لتوحيد لون البشرة. وواقي الشمس أهم خطوة، لأن الشمس تغمّق التصبغات." : "منتج فيه فيتامين C أو نياسيناميد لتوحيد لون البشرة. وواقي الشمس أهم خطوة، لأن الشمس تغمّق التصبغات." });
+  // Retinol: never suggested to teens or to sensitive skin; always with the pregnancy warning.
+  const retinol = s.lines >= 50 && !sens && r.age !== "teen";
+  if (retinol) routine.push({ when: "المساء، مرتين بالأسبوع في البداية", t: "منتج فيه ريتنول بتركيز منخفض للخطوط. لا يُستخدم أثناء الحمل أو التخطيط له أو الرضاعة إلا باستشارة طبيب." });
+  else if (s.lines >= 50) routine.push({ when: "صباح ومساء", t: sens ? "للخطوط: ركّز على الترطيب وواقي الشمس. الريتنول ممكن يهيّج بشرتك، فاسأل طبيب الجلدية قبله." : "للخطوط: ركّز على الترطيب وواقي الشمس. في عمرك ما تحتاج ريتنول بدون استشارة طبيب." });
   const climate = [
     "المكيف ينشف البشرة، فلا تترك المرطب حتى لو بشرتك دهنية.",
     "مع الحر والعرق: اغسل وجهك بغسول لطيف بعد التعرق الكثير، ولا تفرك بقوة.",
@@ -438,6 +512,7 @@ function faceRecs(r) {
   ];
   if (base === "oily" || base === "combo") climate.push("ورق النشاف يشيل اللمعة خلال اليوم بدل ما تغسل وجهك كثير.");
   if (s.dehyd >= 50) climate.push("اشرب موية كفاية، وحط المرطب على بشرة رطبة شوي عشان يحبس الماء فيها.");
+  if (retinol && s.acne >= 50) climate.push("لا تبدأ بمنتج الحبوب والريتنول مع بعض. ابدأ بواحد، وبعد ما تتعود بشرتك عليه أضف الثاني في ليلة مختلفة.");
   if (sens) climate.push("جرّب أي منتج جديد على جزء صغير يومين قبل ما تحطه على وجهك كله، واختر منتجات بدون عطر.");
   return { routine, climate, spf, spfHowto: SPF_HOWTO, categories: cats.map(c => ({ ...c, name: CAT[c.k], products: productsFor(c.k) })) };
 }
@@ -517,9 +592,9 @@ const PORE_IDS = ["p1", "p2", "p3", "p6"];
 const PORE_Q = PORE_IDS.map(id => PORE_Q_ALL.find(q => q.id === id));
 const pa = (p, id) => p[PORE_IDS.indexOf(id)];
 
-/* The order the customer sees: one merged face flow (oil → T-zone → pores → acne → sensitivity).
-   f = face-type question (answers array a), p = pore question (answers array p). */
-const FACE_FLOW = ["f1", "f3", "f8", "f6", "p6", "p1", "p2", "p3", "f5", "f7", "f9"];
+/* The order the customer sees: one merged face flow (age → oil → T-zone → pores → acne → lines/pigment → sensitivity).
+   p = pore question (answers array p); every other id lives in answers array a. */
+const FACE_FLOW = ["c1", "f1", "f3", "f8", "f6", "p6", "p1", "p2", "p3", "f5", "s2", "g1", "l1", "f7", "f9", "s1"];
 const flowNo = id => FACE_FLOW.indexOf(id) + 1;
 const PORE_REGIONS = [{ k: "forehead", ar: "الجبهة" }, { k: "nose", ar: "الأنف" }, { k: "chin", ar: "الذقن" }];
 const PORE_MIN_W = 2;        // global: about two clear pore answers
@@ -607,6 +682,6 @@ function method(kind) {
   return out;
 }
 
-const API = { FACE_Q, FACE_Q_ALL, FACE_IDS, PORE_Q_ALL, PORE_IDS, FACE_FLOW, flowNo, BODY_Q, BODY_OPT, PORE_Q, FACE_REGIONS, BODY_REGIONS, PORE_REGIONS, assessFace, assessBody, assessPores, method, LEVEL, LEVEL_AR, NEED_AR, PRODUCTS, CAT };
+const API = { FACE_Q, FACE_Q_ALL, FACE_IDS, PORE_Q_ALL, PORE_IDS, FACE_FLOW, QUICK_FLOW, flowNo, BODY_Q, BODY_OPT, PORE_Q, FACE_REGIONS, BODY_REGIONS, PORE_REGIONS, assessFace, assessQuick, assessBody, assessPores, method, LEVEL, LEVEL_AR, NEED_AR, PRODUCTS, CAT };
 if (typeof module !== "undefined" && module.exports) module.exports = API; else root.NMA = API;
 })(typeof window !== "undefined" ? window : globalThis);
