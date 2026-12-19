@@ -4,7 +4,7 @@ Version: v3 · December 2026 · Arabic RTL · mobile-first · no build step (pla
 
 > **What this site is for:** a customer in an NMA branch scans one QR code, answers a short questionnaire
 > about their face or body, and shows the result screen to a customer-service employee, who then picks
-> the right product. The site does **not** sell or recommend specific products.
+> the right product. The site does **not** sell products; since Dec 2026 it shows a few **example** products per result (see `products.js`), with a note that they are illustrative only.
 
 ---
 
@@ -12,7 +12,7 @@ Version: v3 · December 2026 · Arabic RTL · mobile-first · no build step (pla
 | Change | Why |
 |---|---|
 | Live camera analysis **removed** (`camera.js`, `vendor/face-api.js`, `models/`) | It could never output a skin type, and its instructions (washed face, daylight window) are impossible in a store. Also removes the heaviest files and most privacy questions. |
-| Product module **removed** (`products.js`, `products.json`) | Customer-service staff choose the product, not the site. |
+| Product module **removed** (`products.js`, `products.json`) in v2; **example products re-added** in Dec 2026 as a new `products.js` | Staff still choose the product; the site only shows illustrative examples from a fixed list supplied by NMA. |
 | Result screen: type + T-zone pores large on top, then an always-visible line for sensitivity (and acne for face) | This is what the employee needs at a glance. |
 | All detailed numbers, regions, confidence and care tips collapsed under «عرض التفاصيل» | Result page went from ~12 phone screens to ~2 when closed. |
 | Line «ورِّ هذي الشاشة لموظف خدمة العملاء» on the result | Tells the customer what to do next. |
@@ -30,7 +30,7 @@ icons.js / icons/ 20 custom icons (window.nmaIcon); some (camera, shine…) are 
 fonts/            IBM Plex Sans Arabic 400–700 + Noto Kufi Arabic 500/700 (woff2, OFL licence files included)
 favicon.svg, apple-touch-icon.png, og-image.jpg
 ```
-`engine.js` still contains a `PRODUCTS`/`CAT` category map used by the care tips; nothing loads product data.
+`engine.js` still contains a `PRODUCTS`/`CAT` category map used by the care tips. Example products live in `products.js` (`faceSuggestions`, `bodySuggestions`): up to 3 per category, NMA brands (O'Keevia, The Old Tree) first, max 2. Products with unknown suitability for sensitive skin are hidden when the result shows sensitivity; retinal is hidden for under-20s. Only names from NMA's list: never add products, prices or stock.
 
 ### Deploying
 - Any static host (Netlify / Cloudflare Pages for the demo; a company subdomain such as `skin.nma.com.sa` for launch). Upload the folder as-is.

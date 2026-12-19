@@ -333,6 +333,17 @@ function concernPanel(res) {
   return `<div class="panel"><h3>${I("spots")}مشاكل البشرة العامة</h3><p class="note">هذي مستقلة عن نوع البشرة، وممكن تكون مع أي نوع.</p>
     <div class="regs">${rows.map(([n, v, x]) => `<div class="reg"><h4>${n}</h4><p class="cv">${esc(v)}</p><p class="hint2">${x}</p></div>`).join("")}</div></div>`;
 }
+/* Example products (products.js), shown right under the result top. Names only: no prices, stock or links. */
+function suggestBlock(k, res, pr) {
+  const P = window.NMA_PRODUCTS; if (!P) return "";
+  const groups = isFace(k) ? P.faceSuggestions(res, pr) : P.bodySuggestions(res);
+  if (!groups.length) return "";
+  return `<section class="band sug" aria-labelledby="h-sug"><div class="wrap">
+    <h2 id="h-sug">اقتراحات تناسب احتياجك</h2>
+    <p class="sugnote">${I("info")}<span>المنتجات المعروضة هي أمثلة توضيحية فقط، حيث تتوفر لدينا تشكيلة واسعة ومتنوعة من المنتجات والخيارات لتناسب مختلف الاحتياجات. اسأل موظف خدمة العملاء عن الأنسب لك.</span></p>
+    <div class="sgrid">${groups.map(g => `<div class="sgroup"><h3>${esc(g.name)}</h3><ul>${g.items.map(p => `<li><span class="sb">${esc(p.b)}</span><b dir="auto">${esc(p.n)}</b>${p.note ? `<small>${esc(p.note)}</small>` : ""}</li>`).join("")}</ul><p class="salt">هذه اقتراحات فقط، ويتوفر أنواع بديلة تناسب احتياجك.</p></div>`).join("")}</div>
+  </div></section>`;
+}
 function renderResult(k) {
   const res = assess(k), m = META[k], t = res.type, rc = res.recs, other = isFace(k) ? "body" : S.face.done && complete("face") ? "face" : "quick", full = k !== "quick";
   const chips = [`<li class="conf">ثقة النتيجة: ${res.confidence.ar}</li>`].concat((res.tags || []).filter(x => x !== "مؤشرات حساسية").map(x => `<li>${esc(x)}</li>`));   // sensitivity has its own line below
@@ -356,6 +367,7 @@ function renderResult(k) {
     ${full ? "" : `<div class="upgrade"><p><b>تبي نتيجة أدق؟</b> التحليل التفصيلي يضيف المسام والتصبغات والخطوط، ويتأكد أكثر من الحساسية. إجاباتك محفوظة وما نعيد عليك نفس الأسئلة.</p><button type="button" class="btn" data-act="upgrade">${S.face.done && complete("face") ? "اعرض النتيجة التفصيلية" : `كمّل للتحليل التفصيلي (${totalAll("face") - totalAll("quick")} سؤال)`}</button></div>`}
     <p class="estimate">${full ? "الأرقام في التفاصيل" : "هذي النتيجة"} تقديرات من إجاباتك على الأسئلة، مو قياسات مختبر أو جهاز. وهذا التقييم مو تشخيص طبي.</p>
   </div></section>
+  ${suggestBlock(k, res, pr)}
   <section class="band"><div class="wrap">
   <details class="more"><summary><span>عرض التفاصيل</span><small>${full ? "النسب، كل منطقة، الثقة، ونصائح العناية" : "الملاحظات، الثقة، ونصائح العناية"}</small></summary><div class="dash">
     ${k === "face" ? `<div class="part" id="part1"><h2>1. تحليل نوع البشرة والدهون</h2><p>Skin Type &amp; Oiliness Analysis</p></div>` : ""}
