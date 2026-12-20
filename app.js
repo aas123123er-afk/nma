@@ -333,7 +333,7 @@ function concernPanel(res) {
   return `<div class="panel"><h3>${I("spots")}مشاكل البشرة العامة</h3><p class="note">هذي مستقلة عن نوع البشرة، وممكن تكون مع أي نوع.</p>
     <div class="regs">${rows.map(([n, v, x]) => `<div class="reg"><h4>${n}</h4><p class="cv">${esc(v)}</p><p class="hint2">${x}</p></div>`).join("")}</div></div>`;
 }
-/* Example products (products.js), shown right under the result top. Names only: no prices, stock or links. */
+/* Example products (products.js), shown after the collapsed details, before the action buttons. Names only: no prices, stock or links. */
 function suggestBlock(k, res, pr) {
   const P = window.NMA_PRODUCTS; if (!P) return "";
   const groups = isFace(k) ? P.faceSuggestions(res, pr) : P.bodySuggestions(res);
@@ -367,7 +367,6 @@ function renderResult(k) {
     ${full ? "" : `<div class="upgrade"><p><b>تبي نتيجة أدق؟</b> التحليل التفصيلي يضيف المسام والتصبغات والخطوط، ويتأكد أكثر من الحساسية. إجاباتك محفوظة وما نعيد عليك نفس الأسئلة.</p><button type="button" class="btn" data-act="upgrade">${S.face.done && complete("face") ? "اعرض النتيجة التفصيلية" : `كمّل للتحليل التفصيلي (${totalAll("face") - totalAll("quick")} سؤال)`}</button></div>`}
     <p class="estimate">${full ? "الأرقام في التفاصيل" : "هذي النتيجة"} تقديرات من إجاباتك على الأسئلة، مو قياسات مختبر أو جهاز. وهذا التقييم مو تشخيص طبي.</p>
   </div></section>
-  ${suggestBlock(k, res, pr)}
   <section class="band"><div class="wrap">
   <details class="more"><summary><span>عرض التفاصيل</span><small>${full ? "النسب، كل منطقة، الثقة، ونصائح العناية" : "الملاحظات، الثقة، ونصائح العناية"}</small></summary><div class="dash">
     ${k === "face" ? `<div class="part" id="part1"><h2>1. تحليل نوع البشرة والدهون</h2><p>Skin Type &amp; Oiliness Analysis</p></div>` : ""}
@@ -411,6 +410,9 @@ function renderResult(k) {
         <p class="wt">${Object.entries(method).filter(([d]) => DIM_AR[d]).map(([d, l]) => `<b>${DIM_AR[d]}:</b> ${l.join("، ")}`).join("<br>")}</p>
       </details></div>
   </div></details>
+  </div></section>
+  ${suggestBlock(k, res, pr)}
+  <section class="band"><div class="wrap">
     <div class="acts endacts">
       <a class="btn" href="#${k}" data-act="edit" data-k="${k}">عدّل إجاباتك</a>
       <button type="button" class="btn ghost" data-act="restart" data-k="${k}">أعد ${isFace(k) ? "التحليل" : "اختبار الجسم"}</button>

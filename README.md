@@ -30,7 +30,7 @@ icons.js / icons/ 20 custom icons (window.nmaIcon); some (camera, shine…) are 
 fonts/            IBM Plex Sans Arabic 400–700 + Noto Kufi Arabic 500/700 (woff2, OFL licence files included)
 favicon.svg, apple-touch-icon.png, og-image.jpg
 ```
-`engine.js` still contains a `PRODUCTS`/`CAT` category map used by the care tips. Example products live in `products.js` (`faceSuggestions`, `bodySuggestions`): up to 3 per category, NMA brands (O'Keevia, The Old Tree) first, max 2. Products with unknown suitability for sensitive skin are hidden when the result shows sensitivity; retinal is hidden for under-20s. Only names from NMA's list: never add products, prices or stock.
+`engine.js` still contains a `PRODUCTS`/`CAT` category map used by the care tips. Example products live in `products.js` (`faceSuggestions`, `bodySuggestions`): up to 3 per category, NMA brands (O'Keevia, The Old Tree) first, max 2. Products with unknown suitability for sensitive skin are hidden when the result shows sensitivity; retinal is hidden for under-20s; `sensOnly` products (Toleriane) show only when the result shows sensitivity. On the result screen they come after the collapsed details, before the action buttons. Only names from NMA's list: never add products, prices or stock.
 
 ### Deploying
 - Any static host (Netlify / Cloudflare Pages for the demo; a company subdomain such as `skin.nma.com.sa` for launch). Upload the folder as-is.

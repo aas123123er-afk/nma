@@ -8,10 +8,12 @@
      c     categories it can appear in (see CATS)
      t     face/body types it fits. Face: oily combo dry normal. Body: light (lotion) / heavy (cream).
            Omit t = fits every type.
+     tc    types for one category only, overriding t there, e.g. { moist: CND } (rich balm: not a moisturiser for oily skin)
      sens  "ok" = suitable for sensitive skin (fragrance-free / made for sensitive skin)
            "no" = not for sensitive skin (acids, retinal, vitamin C, fragrance)
            omitted = unknown → hidden when the result shows sensitivity (we don't guess)
      teen  false = hidden for customers under 20 (retinal)
+     sensOnly  1 = shown only when the result shows sensitivity (e.g. Toleriane)
      note  short Arabic line on why it fits (optional)
 */
 (function (root) {
@@ -42,11 +44,11 @@ const FACE = [
 
   // La Roche-Posay
   { b: "La Roche-Posay لاروش بوزيه", n: "Effaclar Foaming Gel Cleanser", c: ["cleanser"], t: OC, sens: "ok" },
-  { b: "La Roche-Posay لاروش بوزيه", n: "Toleriane Moisturizer", c: ["moist"], sens: "ok" },
+  { b: "La Roche-Posay لاروش بوزيه", n: "Toleriane Moisturizer", c: ["moist"], sens: "ok", sensOnly: 1, note: "للبشرة الحساسة" },
   { b: "La Roche-Posay لاروش بوزيه", n: "Anthelios SPF50+", c: ["spf"], sens: "ok" },
   { b: "La Roche-Posay لاروش بوزيه", n: "Effaclar Duo(+)", c: ["acne"], t: OCN },
   { b: "La Roche-Posay لاروش بوزيه", n: "Hyalu B5 Serum", c: ["serum", "lines"], sens: "ok", note: "ترطيب ويخفف شكل الخطوط الرفيعة" },
-  { b: "La Roche-Posay لاروش بوزيه", n: "CICAPLAST Baume B5+", c: ["soothe"], sens: "ok", note: "يهدّي البشرة المتهيجة" },
+  { b: "La Roche-Posay لاروش بوزيه", n: "CICAPLAST Baume B5+", c: ["moist", "soothe"], tc: { moist: CND }, sens: "ok", note: "يهدّي البشرة المتهيجة" },
   { b: "La Roche-Posay لاروش بوزيه", n: "Pure Vitamin C12 Serum", c: ["pigment", "lines"], sens: "no", note: "فيتامين C" },
 
   // Bioderma
@@ -150,11 +152,12 @@ const MAX = 3, MAX_OWN = 2;
 /* pick: up to MAX products for one category, NMA brands first (max MAX_OWN), then one per brand. */
 function pick(list, cat, ctx, used) {
   const ok = list.filter(p => p.c.includes(cat) && !used.has(p)
-    && (!p.t || ctx.types.every(t => p.t.includes(t)))
+    && (!(p.tc && p.tc[cat] || p.t) || ctx.types.every(t => (p.tc && p.tc[cat] || p.t).includes(t)))
     && (!ctx.sens || p.sens === "ok")
     && !(p.sens === "no" && ctx.sens)
     && !(p.teen === false && ctx.teen)
-    && !(p.acneOnly && !ctx.acne));
+    && !(p.acneOnly && !ctx.acne)
+    && !(p.sensOnly && !ctx.sens));
   const own = ok.filter(p => p.own).slice(0, MAX_OWN), out = [...own], brands = new Set();
   for (const p of ok) { if (out.length >= MAX) break; if (!p.own && !brands.has(p.b)) { out.push(p); brands.add(p.b); } }
   out.forEach(p => used.add(p));   // a product appears in one category only
