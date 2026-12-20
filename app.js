@@ -18,12 +18,8 @@ const setTheme = t => {
   themeMeta.content = t === "dark" ? "#16090f" : "#ffffff";
   themeBtn.setAttribute("aria-pressed", String(t === "dark"));
 };
-setTheme(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
-themeBtn.addEventListener("click", () => {
-  const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-  setTheme(t);
-  try { localStorage.setItem("nma-theme", t); } catch (e) {}
-});
+setTheme("light");   // every visit starts light; the toggle works for this visit only
+themeBtn.addEventListener("click", () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
 
 const OPT_START = E.BODY_Q.length;          // body step 9 = optional intro
 // Each face form is a flow of steps. A step points into S[k].a ("a", skin questions) or S[k].p ("p", pore questions).
