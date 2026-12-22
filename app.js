@@ -435,6 +435,24 @@ function pdfData(k) {
   };
 }
 
+/* The PDF is built as soon as the result shows (after its entrance animation), so the tap can hand it over instantly.
+   Until it is ready the button says so and is disabled. */
+const pdf = { k: null, file: null };
+function preparePDF(k) {
+  pdf.k = k; pdf.file = null;
+  const b = document.querySelector("[data-act=pdf]");
+  if (!b) return;
+  if (!window.nmaResultPDF) { b.hidden = true; return; }
+  const html = b.innerHTML; b.disabled = true; b.textContent = "جاري تجهيز ملف PDF…";
+  setTimeout(async () => {
+    try {
+      const f = await window.nmaResultPDF.build(pdfData(k), "NMA-skin-result.pdf");
+      if (pdf.k !== k) return;                      // the visitor already left this result
+      pdf.file = f; b.disabled = false; b.innerHTML = html;
+    } catch (err) { b.textContent = "ما قدرنا نجهّز الملف، صوّر الشاشة بدلاً منه"; }
+  }, 900);
+}
+
 /* ---------------- face types section (home) ---------------- */
 const BLOB = "M14 58 C18 26 58 10 96 16 C132 22 150 40 144 58 C138 78 96 84 60 78 C32 75 12 72 14 58Z";
 const TYPES = [
@@ -462,6 +480,7 @@ function route() {
     if (h === "tissue" || h === "types") document.getElementById(h).scrollIntoView();
     else if (!first) { window.scrollTo(0, 0); view.querySelector("h1")?.focus({ preventScroll: true }); }
     reveal();
+    if (v.endsWith("-result")) preparePDF(v.split("-")[0]); else pdf.k = null;
   };
   current = v;
   // Page-to-page cross-fade (View Transitions API). Skipped on first paint, when jumping inside home, and for reduced motion.
@@ -544,13 +563,7 @@ document.addEventListener("click", async e => {
   }
   else if (act === "undo" && undo) { const u = undo; undo = null; S[u.k] = u.prev; save(); const to = u.prev.done && complete(u.k) ? `${u.k}-result` : u.k; if (location.hash === "#" + to) route(); else location.hash = to; }
   else if (act === "edit") { S[k].c = 0; if (isFace(k)) S[k].up = false; save(); }
-  else if (act === "pdf") {
-    if (!window.nmaResultPDF) return;
-    const html = b.innerHTML; b.disabled = true; b.textContent = "جاري تجهيز الملف…";
-    try { await window.nmaResultPDF(pdfData(k), "NMA-skin-result.pdf"); }
-    catch (err) { alert("ما قدرنا نجهّز الملف على هذا الجهاز. صوّر الشاشة بدلاً منه."); }
-    finally { b.disabled = false; b.innerHTML = html; }
-  }
+  else if (act === "pdf") { if (pdf.file && pdf.k === k) window.nmaResultPDF.save(pdf.file); }   // nothing awaited before save: phones need the tap itself
   else if (act === "goopt") { S.body.c = OPT_START + 1 + (+b.dataset.i); save(); location.hash = "body"; }
 
 });

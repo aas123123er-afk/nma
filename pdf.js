@@ -168,14 +168,29 @@ function pdfFromJpeg(jpg, w, h) {
   return new Blob(parts, { type: "application/pdf" });
 }
 
-window.nmaResultPDF = async function (d, fileName) {
+/* Two steps, on purpose. Phones (iPhone above all) only allow a download or the share sheet
+   *during* the tap. Building the PDF takes about a second, so it is built beforehand (build),
+   and the tap only hands over the ready file (save), with nothing awaited in between. */
+const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+async function build(d, fileName) {
   const cv = await draw(d);
-  const jpg = new Uint8Array(await (await new Promise(r => cv.toBlob(r, "image/jpeg", 0.9))).arrayBuffer());
-  const blob = pdfFromJpeg(jpg, W, H), url = URL.createObjectURL(blob);
-  const a = document.createElement("a"); a.href = url; a.download = fileName || "NMA-skin-result.pdf";
+  const jpg = new Uint8Array(await (await new Promise((ok, no) => cv.toBlob(b => b ? ok(b) : no(new Error("toBlob")), "image/jpeg", 0.9))).arrayBuffer());
+  const blob = pdfFromJpeg(jpg, W, H);
+  try { return new File([blob], fileName, { type: "application/pdf" }); } catch (e) { blob.name = fileName; return blob; }   // very old Safari: no File constructor
+}
+function download(file) {
+  const url = URL.createObjectURL(file), a = document.createElement("a");
+  a.href = url; a.download = file.name; a.rel = "noopener";
   document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 30000);
-  return blob;
-};
-window.nmaResultPDF.draw = draw;   // for checking the layout in the browser console
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+/* Call straight from the click handler. iPhone/iPad: share sheet («حفظ في الملفات», WhatsApp…). Others: normal download. */
+function save(file) {
+  if (IOS && navigator.canShare && navigator.canShare({ files: [file] })) {
+    navigator.share({ files: [file], title: "نتيجة تحليل البشرة" }).catch(err => { if (err && err.name !== "AbortError") download(file); });
+    return;
+  }
+  download(file);
+}
+window.nmaResultPDF = { build, save, draw };   // draw: for checking the layout in the browser console
 })();
