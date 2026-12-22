@@ -15,7 +15,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch
 const themeBtn = $("#themeBtn"), themeMeta = $("meta[name=theme-color]");
 const setTheme = t => {
   document.documentElement.dataset.theme = t;
-  themeMeta.content = t === "dark" ? "#16090f" : "#ffffff";
+  themeMeta.content = t === "dark" ? "#12070d" : "#fffafb";
   themeBtn.setAttribute("aria-pressed", String(t === "dark"));
 };
 setTheme("light");   // every visit starts light; the toggle works for this visit only
@@ -157,16 +157,17 @@ function renderHome() {
   const status = k => { const [cls, txt] = statusOf(k); return `<p class="status ${cls}"><i aria-hidden="true"></i>${txt}</p>`; };
   const ticks = l => `<ul>${l.map(b => `<li>${I("check")}${b}</li>`).join("")}</ul>`;
   const mode = (k, name, meta, x, ghost) => `<div class="mode"><h3>${name}<small>${meta}</small></h3><p>${x}</p>${statusOf(k)[0] ? status(k) : ""}<div class="acts">${btns(k, "ابدأ " + name, ghost)}</div></div>`;
-  const faceCard = `<article class="choice rv" style="--i:2"><span class="ib">${I("questionnaire")}</span><h2>تحليل بشرة الوجه<span class="en" translate="no">Facial Skin Analysis</span></h2><p>لو تبي غسول أو كريم للوجه. اختر الطريقة اللي تناسبك:</p>
+  const faceCard = `<article class="choice rv" style="--i:5"><span class="ib">${I("questionnaire")}</span><h2>تحليل بشرة الوجه<span class="en" translate="no">Facial Skin Analysis</span></h2><p>لو تبي غسول أو كريم للوجه. اختر الطريقة اللي تناسبك:</p>
       ${mode("quick", "التحليل السريع", `${totalAll("quick")} أسئلة`, "نوع بشرتك، ومؤشرات الحساسية والحبوب.", false)}
       ${mode("face", "التحليل التفصيلي", `${totalAll("face")} سؤال`, "نتيجة أدق، ومعها المسام والتصبغات والخطوط.", true)}</article>`;
-  const bodyCard = `<article class="choice rv" style="--i:3"><span class="ib">${I("body")}</span><h2>${META.body.ar}<span class="en" translate="no">${META.body.en}</span></h2><p>${META.body.desc}</p>
+  const bodyCard = `<article class="choice rv" style="--i:6"><span class="ib">${I("body")}</span><h2>${META.body.ar}<span class="en" translate="no">${META.body.en}</span></h2><p>${META.body.desc}</p>
       ${ticks(["9 أسئلة + سؤالين اختياريين", "لو تبي لوشن أو منتج للجسم", "نتيجة لكل منطقة: اليدين، الأكواع، الركب، القدمين…"])}
       ${status("body")}<div class="acts">${btns("body", "ابدأ الأسئلة", false)}</div></article>`;
   return `<section class="band dark waved home" aria-labelledby="h-home"><div class="wrap">
-    <p class="notice rv" role="note">${I("info")}<span><strong>تنبيه:</strong> ${DISCLAIMER}</span></p>
-    <h1 id="h-home" class="rv" style="--i:1" tabindex="-1">اعرف نوع بشرتك</h1>
-    <p class="sub rv" style="--i:1">جاوب على أسئلة بسيطة عن وجهك أو جسمك، وتعرف نوع بشرتك خلال دقايق. بعدها ورِّ النتيجة لموظف خدمة العملاء.</p>
+    <div class="hero"><div>
+    <h1 id="h-home" tabindex="-1"><span class="w" style="--i:0">اعرف</span> <span class="w" style="--i:1">نوع</span> <span class="w g" style="--i:2">بشرتك</span></h1>
+    <p class="sub rv" style="--i:3">جاوب على أسئلة بسيطة عن وجهك أو جسمك، وتعرف نوع بشرتك خلال دقايق. بعدها ورِّ النتيجة لموظف خدمة العملاء.</p>
+    <p class="notice rv" style="--i:4" role="note">${I("info")}<span><strong>تنبيه:</strong> ${DISCLAIMER}</span></p></div></div>
     <div class="choices">${faceCard}${bodyCard}</div>
     <p class="both">ما يلزم تسوي الاثنين. اختر حسب المنتج اللي تبيه، والموظف يساعدك.</p>
     ${undoBanner(null)}
@@ -192,18 +193,16 @@ function nextStep(k) {
   return c;
 }
 function questionHTML(q, val, hint) {
-  return `<fieldset class="${dir ? "in" : ""}" style="--dx:${dir < 0 ? 18 : -18}px"><legend>${esc(q.t)}</legend><p class="hint">${hint}</p>${q.o.map((o, j) => `<label class="opt"><b class="lt" aria-hidden="true">${LETTERS[j]}</b><span class="tx">${esc(o.t)}</span><input type="radio" name="q" value="${j}"${val === j ? " checked" : ""}></label>`).join("")}</fieldset>`;
+  return `<fieldset class="${dir ? "in" : ""}" style="--dx:${dir < 0 ? 18 : -18}px"><legend id="qfocus" tabindex="-1">${esc(q.t)}</legend><p class="hint">${hint}</p>${q.o.map((o, j) => `<label class="opt" style="--i:${j}"><b class="lt" aria-hidden="true">${LETTERS[j]}</b><span class="tx">${esc(o.t)}</span><input type="radio" name="q" value="${j}"${val === j ? " checked" : ""}></label>`).join("")}</fieldset>`;
 }
+/* One progress bar for every step. `full` = body optional part (main questions already done), so the bar stays full. */
+const barHTML = (n, T, full) => `<div class="bar" id="bar" role="progressbar" aria-label="تقدّم الاختبار" aria-valuemin="0" aria-valuemax="${T}" aria-valuenow="${n}"><i${full ? "" : ' id="barI"'} style="width:${full ? 100 : n / T * 100}%"></i></div>`;
 function progHTML(k) {
   const st = stepInfo(k), T = totalAll(k), n = answeredAll(k);
-  const bar = `<div class="bar" role="progressbar" aria-label="تقدّم الاختبار" aria-valuemin="0" aria-valuemax="${T}" aria-valuenow="${n}"><i id="barI" style="width:${n / T * 100}%"></i></div>`;
-  if (isFace(k)) {
-    const lbl = `سؤال ${Math.min(S[k].c, T - 1) + 1} من ${T}${st.kind === "pore" ? " · المسام" : ""}`;
-    return `<div class="prog"><span>${lbl}</span><span id="done">جاوبت على ${n} من ${T}</span></div>${bar}`;
-  }
-  if (st.kind === "main") return `<div class="prog"><span>سؤال ${st.i + 1} من ${T}</span><span id="done">جاوبت على ${n} من ${T}</span></div><div class="bar" role="progressbar" aria-label="تقدّم الاختبار" aria-valuemin="0" aria-valuemax="${T}" aria-valuenow="${n}"><i id="barI" style="width:${n / T * 100}%"></i></div>`;
-  const oi = st.kind === "opt" ? st.i + 1 : 0;
-  return `<div class="prog"><span>${st.kind === "opt" ? `سؤال اختياري ${oi} من ${E.BODY_OPT.length}` : "الأسئلة الأساسية خلصت"}</span><span id="done">جاوبت على ${n} من ${T}</span></div><div class="bar" role="progressbar" aria-label="تقدّم الاختبار" aria-valuemin="0" aria-valuemax="${T}" aria-valuenow="${n}"><i style="width:100%"></i></div>`;
+  const lbl = isFace(k) ? `سؤال ${Math.min(S[k].c, T - 1) + 1} من ${T}${st.kind === "pore" ? " · المسام" : ""}`
+    : st.kind === "main" ? `سؤال ${st.i + 1} من ${T}`
+    : st.kind === "opt" ? `سؤال اختياري ${st.i + 1} من ${E.BODY_OPT.length}` : "الأسئلة الأساسية خلصت";
+  return `<div class="prog"><span>${lbl}</span><span id="done">جاوبت على ${n} من ${T}</span></div>${barHTML(n, T, !isFace(k) && st.kind !== "main")}`;
 }
 function quizCard(k) {
   const st = stepInfo(k), s = S[k];
@@ -234,7 +233,7 @@ function renderQuiz(k) {
 function refreshQuiz(k, focusQ) {
   $("#qcard").innerHTML = quizCard(k); dir = 0;
   $("#mapfig").innerHTML = mapBlock(k);
-  if (focusQ) ($("#qBox input") || $("#qfocus"))?.focus({ preventScroll: true });
+  if (focusQ) $("#qfocus")?.focus({ preventScroll: true });   // the question text (or the intro heading), so screen readers read the question before the options
 }
 
 /* ---------------- RESULT ---------------- */
@@ -410,11 +409,30 @@ function renderResult(k) {
   ${suggestBlock(k, res, pr)}
   <section class="band"><div class="wrap">
     <div class="acts endacts">
-      <a class="btn" href="#${k}" data-act="edit" data-k="${k}">عدّل إجاباتك</a>
+      <button type="button" class="btn" data-act="pdf" data-k="${k}">${I("download")}حمّل النتيجة PDF</button>
+      <a class="btn ghost" href="#${k}" data-act="edit" data-k="${k}">عدّل إجاباتك</a>
       <button type="button" class="btn ghost" data-act="restart" data-k="${k}">أعد ${isFace(k) ? "التحليل" : "اختبار الجسم"}</button>
       <a class="btn ghost" href="#${S[other].done && complete(other) ? other + "-result" : other}">${S[other].done && complete(other) ? `اعرض نتيجة ${isFace(other) ? "الوجه" : "الجسم"}` : `سوّ اختبار ${isFace(other) ? "الوجه" : "الجسم"}`}</a>
     </div>
   </div></section>`;
+}
+
+/* ---------------- one-page PDF (pdf.js draws it) ---------------- */
+// Same facts as the result screen, nothing new: type, summary line, and the example products.
+function pdfData(k) {
+  const res = assess(k), t = res.type, pr = k === "face" ? E.assessPores(S.face.p) : null, rows = [];
+  if (pr) rows.push(["مسام منطقة T", pr.complete ? pr.cls.ar : "ما جاوبت على أسئلة المسام"]);
+  rows.push(["الحساسية", res.sens.ar]);
+  if (isFace(k)) rows.push(["قابلية الحبوب", res.scores.acne == null ? "نحتاج معلومات أكثر" : lvl(res.scores.acne)]);
+  if (k === "face") rows.push(["التصبغات", mark(res.scores.pigment)], ["الخطوط أثناء الراحة", mark(res.scores.lines)]);
+  const P = window.NMA_PRODUCTS, groups = P ? (isFace(k) ? P.faceSuggestions(res, pr) : P.bodySuggestions(res)) : [];
+  return {
+    title: k === "body" ? "نتيجة تحليل بشرة الجسم" : "نتيجة تحليل بشرة الوجه", form: META[k].ar,
+    date: new Intl.DateTimeFormat("ar-u-ca-gregory-nu-latn", { day: "numeric", month: "long", year: "numeric" }).format(new Date()),
+    type: { ar: t.ar, en: t.en, x: t.x }, conf: res.confidence.ar, rows,
+    groups: groups.map(g => ({ name: g.name, items: g.items.map(p => ({ b: p.b, n: p.n })) })),
+    show: "ورِّ هذي الورقة لموظف خدمة العملاء، وهو يساعدك تختار المنتج المناسب.", disclaimer: DISCLAIMER
+  };
 }
 
 /* ---------------- face types section (home) ---------------- */
@@ -435,16 +453,40 @@ function route() {
   let v = VIEWS.includes(h) ? h : "home";
   if (h === "camera" || h === "camera-result") { location.replace("#home"); return; }   // old camera links (camera removed)
   if (v.endsWith("-result")) { const k = v.split("-")[0]; if (!complete(k) || !S[k].done) { location.replace("#" + k); return; } }
-  const view = $("#view");
-  view.innerHTML = v === "home" ? renderHome() : !v.endsWith("-result") ? renderQuiz(v) : renderResult(v.split("-")[0]);
-  $("#homeMore").hidden = v !== "home";
-  const sec = h === "tissue" ? "tissue" : v.split("-")[0].replace("quick", "face");
-  document.querySelectorAll("[data-nav]").forEach(a => { const on = a.dataset.nav === sec; on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); });
-  if (h === "tissue" || h === "types") document.getElementById(h).scrollIntoView();
-  else if (current !== null) { window.scrollTo(0, 0); view.querySelector("h1")?.focus({ preventScroll: true }); }
+  const view = $("#view"), first = current === null, prev = current;
+  const paint = () => {
+    view.innerHTML = v === "home" ? renderHome() : !v.endsWith("-result") ? renderQuiz(v) : renderResult(v.split("-")[0]);
+    $("#homeMore").hidden = v !== "home";
+    const sec = h === "tissue" ? "tissue" : v.split("-")[0].replace("quick", "face");
+    document.querySelectorAll("[data-nav]").forEach(a => { const on = a.dataset.nav === sec; on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); });
+    if (h === "tissue" || h === "types") document.getElementById(h).scrollIntoView();
+    else if (!first) { window.scrollTo(0, 0); view.querySelector("h1")?.focus({ preventScroll: true }); }
+    reveal();
+  };
   current = v;
+  // Page-to-page cross-fade (View Transitions API). Skipped on first paint, when jumping inside home, and for reduced motion.
+  if (!first && prev !== v && document.startViewTransition && !RM.matches) document.startViewTransition(paint); else paint();
 }
 window.addEventListener("hashchange", route);
+
+/* ---------------- motion helpers ---------------- */
+const RM = matchMedia("(prefers-reduced-motion:reduce)");
+// Scroll reveal: sections fade up once when they enter the screen. Without IntersectionObserver everything simply shows.
+const io = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("seen"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -8% 0px" }) : null;
+function reveal() {
+  if (!io) return;
+  document.querySelectorAll(".shead,.grid4 .card,.tissue .wrap>div,.sug h2,.sug .sgroup,.endacts,footer .wrap").forEach(el => {
+    if (el.classList.contains("rv-s")) return;
+    el.classList.add("rv-s"); el.style.setProperty("--d", ([...el.parentNode.children].indexOf(el) % 4) * 0.09 + "s"); io.observe(el);
+  });
+}
+// Ripple from the exact spot the answer was tapped
+document.addEventListener("pointerdown", e => {
+  const o = e.target.closest(".opt"); if (!o) return;
+  const r = o.getBoundingClientRect();
+  o.style.setProperty("--x", e.clientX - r.left + "px"); o.style.setProperty("--y", e.clientY - r.top + "px");
+  o.classList.remove("rip"); void o.offsetWidth; o.classList.add("rip");
+});
 
 /* ---------------- events ---------------- */
 const quizKey = () => FLOWS[current] ? current : null;
@@ -457,7 +499,7 @@ document.addEventListener("change", e => {
   $("#mapfig").innerHTML = mapBlock(k);
   const n = answeredAll(k), T = totalAll(k);
   if ($("#done")) $("#done").textContent = `جاوبت على ${n} من ${T}`;
-  if ($("#barI")) $("#barI").style.width = (n / T * 100) + "%";
+  if ($("#barI")) { $("#barI").style.width = (n / T * 100) + "%"; $("#bar").setAttribute("aria-valuenow", n); }
   $("#err").textContent = ""; document.getElementById("undo")?.remove();
 });
 document.addEventListener("submit", e => {
@@ -502,6 +544,13 @@ document.addEventListener("click", async e => {
   }
   else if (act === "undo" && undo) { const u = undo; undo = null; S[u.k] = u.prev; save(); const to = u.prev.done && complete(u.k) ? `${u.k}-result` : u.k; if (location.hash === "#" + to) route(); else location.hash = to; }
   else if (act === "edit") { S[k].c = 0; if (isFace(k)) S[k].up = false; save(); }
+  else if (act === "pdf") {
+    if (!window.nmaResultPDF) return;
+    const html = b.innerHTML; b.disabled = true; b.textContent = "جاري تجهيز الملف…";
+    try { await window.nmaResultPDF(pdfData(k), "NMA-skin-result.pdf"); }
+    catch (err) { alert("ما قدرنا نجهّز الملف على هذا الجهاز. صوّر الشاشة بدلاً منه."); }
+    finally { b.disabled = false; b.innerHTML = html; }
+  }
   else if (act === "goopt") { S.body.c = OPT_START + 1 + (+b.dataset.i); save(); location.hash = "body"; }
 
 });

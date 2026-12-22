@@ -32,6 +32,8 @@ favicon.svg, apple-touch-icon.png, og-image.jpg
 ```
 `engine.js` still contains a `PRODUCTS`/`CAT` category map used by the care tips. Example products live in `products.js` (`faceSuggestions`, `bodySuggestions`): up to 3 per category, NMA brands (O'Keevia, The Old Tree) first, max 2. Products with unknown suitability for sensitive skin are hidden when the result shows sensitivity; retinal is hidden for under-20s; `sensOnly` products (Toleriane) show only when the result shows sensitivity. On the result screen they come after the collapsed details, before the action buttons. Only names from NMA's list: never add products, prices or stock.
 
+**PDF download (`pdf.js`):** the result screen has a «حمّل النتيجة PDF» button. It draws a one-page A4 summary (logo, skin type, summary line, example products, disclaimer) on a `<canvas>` in the visitor’s browser and wraps the image in a minimal PDF. No PDF library is used, because they mis-shape Arabic; nothing is uploaded.
+
 ### Deploying
 - Any static host (Netlify / Cloudflare Pages for the demo; a company subdomain such as `skin.nma.com.sa` for launch). Upload the folder as-is.
 - **Before printing QR codes:** set the final domain and make `og:image` in `index.html` an absolute URL (WhatsApp ignores relative ones).
