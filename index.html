@@ -8,6 +8,7 @@
 <meta name="description" content="اعرف نوع بشرة وجهك وجسمك من NMA بأسئلة بسيطة سريعة، وورِّ النتيجة لموظف خدمة العملاء عشان يساعدك تختار المنتج المناسب.">
 <meta name="theme-color" content="#ffffff">
 <script>/* Always open in light; the dark choice is not remembered. Drop the old saved choice. */try{localStorage.removeItem("nma-theme")}catch(e){}</script>
+<script>/* Lite mode for the in-store screen: open the site with ?lite to switch heavy effects off. */if(new URLSearchParams(location.search).has("lite")){document.documentElement.classList.add("lite");document.startViewTransition=undefined}</script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <!-- Sharing preview (WhatsApp, X, iMessage). After the final domain is set, make og:image absolute, e.g. https://skin.nma.com.sa/og-image.jpg -->
@@ -339,6 +340,11 @@ footer p{margin:0;max-width:64ch;color:var(--mute)}
 @media(max-width:700px){footer .wrap{grid-template-columns:minmax(0,1fr)}}
 
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.rv-s:not(.seen){opacity:1;transform:none;filter:none}}
+/* Lite mode (?lite): no motion, no blur, solid cards. For slow in-store screens. */
+.lite *,.lite *::before,.lite *::after{animation:none!important;transition:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;will-change:auto!important}
+.lite .rv-s:not(.seen){opacity:1}
+.lite .aura::after{display:none}
+.lite :is(.choice,.quiz,.card,.panel,.notice,.show,.upgrade,.quick li,.sgroup,.reg,.modes,.top .wrap,details.more>summary,.mode,.chips li,.mapfig,.opt,footer){background:var(--card)}
 /* Browsers without backdrop-filter get solid surfaces */
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.choice,.quiz,.card,.panel,.notice,.upgrade,.quick li,.sgroup,.reg,.modes,.top .wrap,details.more>summary,.mode,.chips li,.mapfig,footer{background:var(--card)}}
 </style>
