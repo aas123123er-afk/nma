@@ -577,7 +577,7 @@ if (LITE) {
   const note = document.createElement("div");
   note.className = "idle"; note.hidden = true; note.setAttribute("role", "status");
   note.innerHTML = `بنمسح إجاباتك ونبدأ من جديد. المس الشاشة لو تبي تكمّل. <b aria-hidden="true"></b>`; document.body.append(note);
-  const wipe = () => { undo = null; dir = 0; S = { quick: fresh("quick"), face: fresh("face"), body: fresh("body") }; save(); setTheme("light"); };
+  const wipe = () => { undo = null; dir = 0; S = { quick: fresh("quick"), face: fresh("face"), body: fresh("body") }; save(); setTheme("light"); window.nmaLang?.set("ar"); };   // the next visitor starts in Arabic (en.js)
   const clearAll = () => {
     cleared = true; note.hidden = true; wipe();
     if (location.hash === "#home" || !location.hash) route(); else location.hash = "home";

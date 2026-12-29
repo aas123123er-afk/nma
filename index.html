@@ -89,11 +89,14 @@ a{color:inherit}a:hover{color:var(--rose)}
 .top nav a{text-decoration:none;color:var(--mute);padding:8px 16px;border-radius:999px;font-weight:500;font-size:15px;white-space:nowrap;flex:none;transition:color .3s,background-color .4s var(--ease)}
 .top nav a:hover{color:var(--ink);background:var(--soft)}
 .top nav a[aria-current=page]{color:var(--rose);background:var(--pink);font-weight:600}
-.theme-btn{order:3;width:44px;height:44px;flex:none;display:grid;place-items:center;border:0;border-radius:999px;background:var(--soft);color:var(--rose);cursor:pointer;padding:0;transition:transform .6s var(--spring),background-color .3s}
+.hbtns{order:3;display:flex;gap:6px;flex:none}
+.theme-btn,.lang-btn{height:44px;flex:none;border:0;border-radius:999px;background:var(--soft);color:var(--rose);cursor:pointer}
+.lang-btn{display:inline-flex;align-items:center;gap:7px;padding:0 16px 0 13px;font:600 15px "IBM Plex Sans Arabic",sans-serif}.lang-btn:hover{background:var(--pink)}.lang-btn svg{width:20px;height:20px}
+.theme-btn{width:44px;display:grid;place-items:center;padding:0;transition:transform .6s var(--spring),background-color .3s}
 .theme-btn:hover{background:var(--pink)}.theme-btn:active{transform:rotate(-30deg) scale(.9)}.theme-btn svg{width:22px;height:22px}
 .theme-btn .i-sun{display:none}:root[data-theme=dark] .theme-btn .i-sun{display:block}:root[data-theme=dark] .theme-btn .i-moon{display:none}
 /* Phones: all four nav items fit on one row (no hidden scroll), smaller text, tighter spacing */
-@media (max-width:859px){.top .wrap{border-radius:24px;padding:4px 6px;padding-inline-start:12px;gap:0 8px}.logo{min-height:40px}.logo img{height:28px}.theme-btn{order:2;width:40px;height:40px}
+@media (max-width:859px){.top .wrap{border-radius:24px;padding:4px 6px;padding-inline-start:12px;gap:0 8px}.logo{min-height:40px}.logo img{height:28px}.hbtns{order:2}.theme-btn{width:40px;height:40px}.lang-btn{height:40px;padding:0 12px;font-size:14px}.lang-btn svg{display:none}
   .top nav{order:3;flex-basis:100%;display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:2px;padding:2px 0 4px;overflow:visible}
   .top nav a{padding:0 10px;font-size:13.5px;line-height:1.4;text-align:center;min-height:44px;display:grid;place-items:center}}
 @media (max-width:374px){.top nav a{padding:0 6px;font-size:12.5px}.logo small{font-size:12px;padding-inline-start:8px}}
@@ -352,6 +355,11 @@ footer p{margin:0;max-width:64ch;color:var(--mute)}
 /* The tissue test is for home (wash, wait 30 minutes) */
 .lite :is(#tissue,[data-nav=tissue]){display:none}
 .idle{position:fixed;inset-inline:16px;bottom:24px;z-index:80;margin:0 auto;max-width:560px;padding:18px 22px;border-radius:22px;background:var(--rose);color:var(--on-rose);font-weight:600;font-size:18px;text-align:center}
+/* English (en.js, ?lite only): the type names are already English, so the small English line under them would repeat */
+html[lang=en] :is(.en,#part1 p){display:none}
+html[lang=en] .sgroup b{text-align:left}html[lang=en] .optintro p b{text-transform:lowercase}
+html[lang=en] svg text{direction:rtl}   /* map labels sit on the same side of their lines as in Arabic */
+html[lang=en] .duo h2{font-size:clamp(26px,4vw,44px)}html[lang=en] .duo h2.sm{font-size:clamp(24px,3vw,34px)}   /* "Combination" is one long word: keep it inside its column */
 /* Tall standing screen: everything 1.35x bigger, readable from a step away */
 @media (min-width:1000px) and (orientation:portrait){
   .lite body{zoom:1.35}.lite{scroll-padding-top:130px}
@@ -381,10 +389,14 @@ footer p{margin:0;max-width:64ch;color:var(--mute)}
   <div class="wrap">
     <a class="logo" href="#home"><img src="nma-logo.svg" alt="NMA" width="97" height="36"><small>تحليل البشرة</small></a>
     <nav aria-label="أقسام الموقع"><a href="#home" data-nav="home">الرئيسية</a><a href="#face" data-nav="face">أسئلة الوجه</a><a href="#body" data-nav="body">أسئلة الجسم</a><a href="#tissue" data-nav="tissue">اختبار المنديل</a></nav>
+    <div class="hbtns">
     <button type="button" class="theme-btn" id="themeBtn" aria-pressed="false" aria-label="الوضع الليلي" title="الوضع الليلي">
       <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
       <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M18.5 12L21 12M16.5 16.5L18.5 18.5M12 18.5L12 21M7.5 16.5L5.5 18.5M5.5 12L3 12M7.5 7.5L5.5 5.5M12 5.5L12 3M16.5 7.5L18.5 5.5"/></svg>
     </button>
+    <!-- Shown by en.js, which loads only on the in-store screen (?lite) -->
+    <button type="button" class="lang-btn" id="langBtn" lang="en" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z"/></svg><span>English</span></button>
+    </div>
   </div>
 </header>
 
@@ -448,6 +460,7 @@ footer p{margin:0;max-width:64ch;color:var(--mute)}
 <script src="engine.js?v=20261222b"></script>
 <script src="products.js?v=20261222b"></script>
 <script src="pdf.js?v=20261222b"></script>
-<script src="app.js?v=20261229b" defer></script>
+<script src="app.js?v=20261229c" defer></script>
+<script>/* English for the in-store screen only; phones never download it */if(document.documentElement.classList.contains("lite")){const s=document.createElement("script");s.src="en.js?v=20261229c";document.body.append(s)}</script>
 </body>
 </html>
