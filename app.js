@@ -568,5 +568,20 @@ document.addEventListener("click", async e => {
 
 });
 
+/* ---------------- in-store screen (?lite): clear the answers after 3 minutes without a touch ---------------- */
+if (new URLSearchParams(location.search).has("lite")) {
+  const IDLE = 3 * 60 * 1000;                 // change the 3 to change the minutes
+  let last = Date.now(), cleared = false;
+  const touched = () => { last = Date.now(); cleared = false; };
+  ["pointerdown", "keydown", "wheel", "touchmove"].forEach(n => document.addEventListener(n, touched, { passive: true, capture: true }));
+  setInterval(() => {
+    if (cleared || Date.now() - last < IDLE) return;
+    cleared = true; undo = null; dir = 0;
+    S = { quick: fresh("quick"), face: fresh("face"), body: fresh("body") }; save();
+    if (location.hash === "#home" || !location.hash) route(); else location.hash = "home";
+    window.scrollTo(0, 0);
+  }, 5000);
+}
+
 route();
 }
