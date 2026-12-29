@@ -34,6 +34,8 @@ favicon.svg, apple-touch-icon.png, og-image.jpg
 
 **PDF download (`pdf.js`):** the result screen has a «حمّل النتيجة PDF» button. It draws a one-page A4 summary (logo, skin type, summary line, example products, disclaimer) on a `<canvas>` in the visitor’s browser and wraps the image in a minimal PDF. No PDF library is used, because they mis-shape Arabic; nothing is uploaded.
 
+**In-store screen (`?lite`):** open the site as `…/?lite` on a shared standing screen. Differences from the phone version: no motion, blur or large shadows (weak devices); no PDF button (the file would land on the screen, not the customer's phone); a «خلصت، امسح إجاباتي» button on the result that clears everything; no undo after a restart (it would bring back the previous visitor's result); no at-home tissue test; content 1.35× bigger on portrait screens ≥ 1000px wide; answers and dark mode are cleared on load and after 2 minutes without a touch (`?lite=60` sets another number of seconds), with a notice for the last 15 seconds (`IDLE` / `WARN` at the end of `app.js`). CSS: the `.lite` rules at the end of the `<style>` in `index.html`.
+
 ### Deploying
 - Any static host (Netlify / Cloudflare Pages for the demo; a company subdomain such as `skin.nma.com.sa` for launch). Upload the folder as-is.
 - **Before printing QR codes:** set the final domain and make `og:image` in `index.html` an absolute URL (WhatsApp ignores relative ones).

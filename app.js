@@ -4,6 +4,7 @@
 const E = window.NMA;
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const LITE = document.documentElement.classList.contains("lite");   // in-store screen (?lite), set in index.html
 const KEY = "nma-assess-v3";   // v3: quick + detailed face forms (answer options changed, so older answers are not reused)
 // "quick" and "face" (= detailed) both hold face answers in the same shape; "up" = detailed form continued from the quick one.
 const fresh = k => k === "body" ? { a: [], o: [], c: 0, done: false } : { a: [], p: [], c: 0, done: false, up: false };
@@ -162,7 +163,7 @@ function renderHome() {
       ${mode("face", "التحليل التفصيلي", `${totalAll("face")} سؤال`, "نتيجة أدق، ومعها المسام والتصبغات والخطوط.", true)}</article>`;
   const bodyCard = `<article class="choice rv" style="--i:6"><span class="ib">${I("body")}</span><h2>${META.body.ar}<span class="en" translate="no">${META.body.en}</span></h2><p>${META.body.desc}</p>
       ${ticks(["9 أسئلة + سؤالين اختياريين", "لو تبي لوشن أو منتج للجسم", "نتيجة لكل منطقة: اليدين، الأكواع، الركب، القدمين…"])}
-      ${status("body")}<div class="acts">${btns("body", "ابدأ الأسئلة", false)}</div></article>`;
+      ${LITE && !statusOf("body")[0] ? "" : status("body")}<div class="acts">${btns("body", "ابدأ الأسئلة", false)}</div></article>`;
   return `<section class="band dark waved home" aria-labelledby="h-home"><div class="wrap">
     <div class="hero"><div>
     <h1 id="h-home" tabindex="-1"><span class="w" style="--i:0">اعرف</span> <span class="w" style="--i:1">نوع</span> <span class="w g" style="--i:2">بشرتك</span></h1>
@@ -174,7 +175,7 @@ function renderHome() {
   </div><svg class="wave" viewBox="0 0 1440 110" preserveAspectRatio="none" aria-hidden="true"><path d="M0 70 C 240 10 480 110 760 60 S 1200 20 1440 64 V110 H0Z" fill="var(--bg)"/></svg></section>`;
 }
 function undoBanner(k) {
-  if (!undo || (k && undo.k !== k)) return "";
+  if (LITE || !undo || (k && undo.k !== k)) return "";   // shared screen: undo would bring back the previous visitor's result
   return `<p class="undo" id="undo">انمسحت إجابات اختبار ${META[undo.k].short}. <button type="button" class="link" data-act="undo">تراجع</button></p>`;
 }
 
@@ -409,7 +410,7 @@ function renderResult(k) {
   ${suggestBlock(k, res, pr)}
   <section class="band"><div class="wrap">
     <div class="acts endacts">
-      <button type="button" class="btn" data-act="pdf" data-k="${k}">${I("download")}حمّل النتيجة PDF</button>
+      ${LITE ? `<button type="button" class="btn" data-act="clear">خلصت، امسح إجاباتي</button>` : `<button type="button" class="btn" data-act="pdf" data-k="${k}">${I("download")}حمّل النتيجة PDF</button>`}
       <a class="btn ghost" href="#${k}" data-act="edit" data-k="${k}">عدّل إجاباتك</a>
       <button type="button" class="btn ghost" data-act="restart" data-k="${k}">أعد ${isFace(k) ? "التحليل" : "اختبار الجسم"}</button>
       <a class="btn ghost" href="#${S[other].done && complete(other) ? other + "-result" : other}">${S[other].done && complete(other) ? `اعرض نتيجة ${isFace(other) ? "الوجه" : "الجسم"}` : `سوّ اختبار ${isFace(other) ? "الوجه" : "الجسم"}`}</a>
@@ -493,7 +494,7 @@ const RM = matchMedia("(prefers-reduced-motion:reduce)");
 // Scroll reveal: sections fade up once when they enter the screen. Without IntersectionObserver everything simply shows.
 const io = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("seen"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -8% 0px" }) : null;
 function reveal() {
-  if (!io) return;
+  if (!io || LITE) return;
   document.querySelectorAll(".shead,.grid4 .card,.tissue .wrap>div,.sug h2,.sug .sgroup,.endacts,footer .wrap").forEach(el => {
     if (el.classList.contains("rv-s")) return;
     el.classList.add("rv-s"); el.style.setProperty("--d", ([...el.parentNode.children].indexOf(el) % 4) * 0.09 + "s"); io.observe(el);
@@ -541,7 +542,7 @@ document.addEventListener("submit", e => {
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-act]"); if (!b) return;
   const act = b.dataset.act, k = b.dataset.k || quizKey();
-  if (act === "jump") { e.preventDefault(); document.getElementById(b.dataset.to)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); return; }
+  if (act === "jump") { e.preventDefault(); document.getElementById(b.dataset.to)?.scrollIntoView({ behavior: LITE || RM.matches ? "auto" : "smooth" }); return; }
   if (act === "back") { const s = S[k]; if (s.c > 0) { s.c--; dir = -1; save(); refreshQuiz(k, true); } }
   else if (act === "skip") { const s = S[k], st = stepInfo(k); s.o[st.i] = undefined; if (st.i === E.BODY_OPT.length - 1) finish(k); else { s.c++; dir = 1; save(); refreshQuiz(k, true); } }
   else if (act === "gopores") { S.face.up = false; S.face.c = FLOWS.face.findIndex(([src]) => src === "p"); save(); location.hash = "face"; }
@@ -568,19 +569,35 @@ document.addEventListener("click", async e => {
 
 });
 
-/* ---------------- in-store screen (?lite): clear the answers after 3 minutes without a touch ---------------- */
-if (new URLSearchParams(location.search).has("lite")) {
-  const IDLE = 3 * 60 * 1000;                 // change the 3 to change the minutes
+/* ---------------- in-store screen (?lite): the device is shared, so never leave one customer's answers for the next ---------------- */
+if (LITE) {
+  // Seconds without a touch before clearing: 120, or the number in ?lite=60 (at least 30). The notice shows for the last WARN seconds.
+  const IDLE = Math.max(30, +new URLSearchParams(location.search).get("lite") || 120), WARN = 15;
   let last = Date.now(), cleared = false;
-  const touched = () => { last = Date.now(); cleared = false; };
-  ["pointerdown", "keydown", "wheel", "touchmove"].forEach(n => document.addEventListener(n, touched, { passive: true, capture: true }));
-  setInterval(() => {
-    if (cleared || Date.now() - last < IDLE) return;
-    cleared = true; undo = null; dir = 0;
-    S = { quick: fresh("quick"), face: fresh("face"), body: fresh("body") }; save();
+  const note = document.createElement("div");
+  note.className = "idle"; note.hidden = true; note.setAttribute("role", "status");
+  note.innerHTML = `بنمسح إجاباتك ونبدأ من جديد. المس الشاشة لو تبي تكمّل. <b aria-hidden="true"></b>`; document.body.append(note);
+  const wipe = () => { undo = null; dir = 0; S = { quick: fresh("quick"), face: fresh("face"), body: fresh("body") }; save(); setTheme("light"); };
+  const clearAll = () => {
+    cleared = true; note.hidden = true; wipe();
     if (location.hash === "#home" || !location.hash) route(); else location.hash = "home";
     window.scrollTo(0, 0);
-  }, 5000);
+  };
+  document.addEventListener("click", e => { if (e.target.closest("[data-act=clear]")) clearAll(); });   // «خلصت، امسح إجاباتي» on the result screen
+  const touched = () => { last = Date.now(); cleared = false; note.hidden = true; };
+  ["pointerdown", "keydown", "wheel", "touchmove"].forEach(n => document.addEventListener(n, touched, { passive: true, capture: true }));
+  $("#savedNote").textContent = "وإجاباتك تنمسح من الشاشة تلقائياً بعد ما تخلص.";   // the screen is not the visitor's own device
+  wipe();                                     // the screen was restarted: start clean
+  setInterval(() => {
+    if (cleared) return;
+    const left = Math.ceil(IDLE - (Date.now() - last) / 1000);
+    if (left > 0) {
+      const busy = current !== "home" || ["quick", "face", "body"].some(k => S[k].a.length);
+      if (left <= WARN && busy) { note.hidden = false; note.lastElementChild.textContent = left; }
+      return;
+    }
+    clearAll();
+  }, 1000);
 }
 
 route();
