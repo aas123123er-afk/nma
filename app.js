@@ -466,15 +466,28 @@ $("#typeGrid").innerHTML = TYPES.map(([n, en, x, signs, sw]) => `<article class=
 
 /* ---------------- routing ---------------- */
 const VIEWS = ["home", "quick", "face", "body", "quick-result", "face-result", "body-result"];
+/* Welcome screen, in-store only: two big choices, and a hand that taps each in turn so visitors see that the screen is touch. */
+const HOME = LITE ? "start" : "home";   // where the screen rests, and where it returns after clearing
+if (LITE) VIEWS.push("start");
+const renderStart = () => `<section class="start" aria-labelledby="h-start">
+  <h1 id="h-start" tabindex="-1">حدد نوع بشرتك</h1>
+  <p>المس الوجه أو الجسم عشان تبدأ</p>
+  <div class="picks">
+    <a class="choice pick" href="#quick">${nmaIcon("face")}<b>الوجه</b></a>
+    <a class="choice pick" href="#body">${nmaIcon("body")}<b>الجسم</b></a>
+    <div class="hand" aria-hidden="true"><i></i><svg viewBox="0 0 72 84"><path d="M22 46V12a6 6 0 0 1 12 0v23a5.5 5.5 0 0 1 11 1.5 5.3 5.3 0 0 1 10.5 2.5A4.8 4.8 0 0 1 65 42v14c0 14-9 23-22 23h-4c-9 0-14-4-18-11L8.5 54c-3-5.5 3.5-10.5 8-6Z"/><path d="M34 35v9M45 37v8M55.5 40v6"/></svg></div>
+  </div>
+</section>`;
 let current = null;
 function route() {
-  const h = (location.hash || "#home").slice(1);
-  let v = VIEWS.includes(h) ? h : "home";
+  const h = (location.hash || "#" + HOME).slice(1);
+  let v = VIEWS.includes(h) ? h : LITE && !["types", "tissue"].includes(h) ? HOME : "home";
   if (h === "camera" || h === "camera-result") { location.replace("#home"); return; }   // old camera links (camera removed)
   if (v.endsWith("-result")) { const k = v.split("-")[0]; if (!complete(k) || !S[k].done) { location.replace("#" + k); return; } }
   const view = $("#view"), first = current === null, prev = current;
   const paint = () => {
-    view.innerHTML = v === "home" ? renderHome() : !v.endsWith("-result") ? renderQuiz(v) : renderResult(v.split("-")[0]);
+    document.documentElement.dataset.view = v;
+    view.innerHTML = v === "start" ? renderStart() : v === "home" ? renderHome() : !v.endsWith("-result") ? renderQuiz(v) : renderResult(v.split("-")[0]);
     $("#homeMore").hidden = v !== "home";
     const sec = h === "tissue" ? "tissue" : v.split("-")[0].replace("quick", "face");
     document.querySelectorAll("[data-nav]").forEach(a => { const on = a.dataset.nav === sec; on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); });
@@ -580,7 +593,7 @@ if (LITE) {
   const wipe = () => { undo = null; dir = 0; S = { quick: fresh("quick"), face: fresh("face"), body: fresh("body") }; save(); setTheme("light"); window.nmaLang?.set("ar"); };   // the next visitor starts in Arabic (en.js)
   const clearAll = () => {
     cleared = true; note.hidden = true; wipe();
-    if (location.hash === "#home" || !location.hash) route(); else location.hash = "home";
+    if (location.hash === "#" + HOME || !location.hash) route(); else location.hash = HOME;
     window.scrollTo(0, 0);
   };
   document.addEventListener("click", e => { if (e.target.closest("[data-act=clear]")) clearAll(); });   // «خلصت، امسح إجاباتي» on the result screen
@@ -592,7 +605,7 @@ if (LITE) {
     if (cleared) return;
     const left = Math.ceil(IDLE - (Date.now() - last) / 1000);
     if (left > 0) {
-      const busy = current !== "home" || ["quick", "face", "body"].some(k => S[k].a.length);
+      const busy = !["start", "home"].includes(current) || ["quick", "face", "body"].some(k => S[k].a.length);
       if (left <= WARN && busy) { note.hidden = false; note.lastElementChild.textContent = left; }
       return;
     }

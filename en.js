@@ -26,6 +26,7 @@ const T = {
   "هذا التحليل تقديري ويعتمد على إجاباتك، ولا يُعد تشخيصاً طبياً أو بديلاً عن استشارة طبيب الجلدية.": "This analysis is an estimate based on your answers. It is not a medical diagnosis or a substitute for seeing a dermatologist.",
   "الأسئلة محسوبة بأوزان تقديرية غير مثبتة طبياً،": "The questions are scored with estimated weights that are not medically proven.",
   "وإجاباتك تنمسح من الشاشة تلقائياً بعد ما تخلص.": "Your answers are cleared from this screen automatically after you finish.",
+  "حدد نوع بشرتك": "Find your skin type", "الوجه": "Face", "المس الوجه أو الجسم عشان تبدأ": "Touch Face or Body to start",
   "اعرف": "Know", "نوع": "your", "بشرتك": "skin type",
   "جاوب على أسئلة بسيطة عن وجهك أو جسمك، وتعرف نوع بشرتك خلال دقايق. بعدها ورِّ النتيجة لموظف خدمة العملاء.": "Answer a few simple questions about your face or body and find out your skin type in minutes. Then show the result to a customer service employee.",
   "تحليل بشرة الوجه": "Facial skin analysis",
