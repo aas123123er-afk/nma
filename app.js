@@ -473,7 +473,7 @@ const renderStart = () => `<section class="start" aria-labelledby="h-start">
   <h1 id="h-start" tabindex="-1">حدد نوع بشرتك</h1>
   <p>المس الوجه أو الجسم عشان تبدأ</p>
   <div class="picks">
-    <a class="choice pick" href="#quick">${nmaIcon("face")}<b>الوجه</b></a>
+    <a class="choice pick" href="#quick"><svg class="ico" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 49C13 44 11 36 11.5 28 12.3 14 21 6 32 6s19.7 8 20.5 22C53 36 51 44 44 49"/><path d="M19 27c0 16 6 27 13 27s13-11 13-27"/><path d="M34 13c-2 8-8 13-15 14M34 13c1.5 7 5.5 12 11 14"/><path d="M23.5 34.5c1.4 1.7 3.9 1.7 5.3 0M35.2 34.5c1.4 1.7 3.9 1.7 5.3 0"/><path d="M28.5 45.5c2 1.9 5 1.9 7 0"/><path d="M26.5 52.5V59M37.5 52.5V59"/></svg><b>الوجه</b></a>
     <a class="choice pick" href="#body">${nmaIcon("body")}<b>الجسم</b></a>
     <div class="hand" aria-hidden="true"><svg viewBox="0 0 72 84"><path d="M22 46V12a6 6 0 0 1 12 0v23a5.5 5.5 0 0 1 11 1.5 5.3 5.3 0 0 1 10.5 2.5A4.8 4.8 0 0 1 65 42v14c0 14-9 23-22 23h-4c-9 0-14-4-18-11L8.5 54c-3-5.5 3.5-10.5 8-6Z"/><path d="M34 35v9M45 37v8M55.5 40v6"/></svg></div>
   </div>
